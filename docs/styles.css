@@ -264,8 +264,8 @@ button.hbar:hover { background: var(--bg); }
 .mg-name:hover, .mg-name:focus { border-color: var(--line); background: var(--surface); }
 .mg-name.static { width: auto; }
 .mg-count { font-size: .82rem; color: var(--muted); }
-.mgroup.collapsed .mg-head { padding: 8px 6px; background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--c); border-radius: 8px; }
-.mg-table { background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--c); border-radius: 8px; overflow: hidden; }
+.mgroup.collapsed .mg-head { padding: 8px 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.mg-table { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .mgroup.drop-into .mg-table { outline: 2px solid var(--accent); outline-offset: 2px; }
 .mrow { display: grid; grid-template-columns: 22px 34px minmax(200px, 1fr) 128px 100px 180px 124px; align-items: stretch; min-height: 42px; border-bottom: 1px solid var(--line); position: relative; }
 .mrow > * { display: flex; align-items: center; min-width: 0; }
@@ -314,7 +314,7 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
 .col-head .count { margin-left: auto; font-family: var(--f-mono); font-size: .8rem; }
 .col.over { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--soft); }
 .cards { display: grid; gap: 8px; }
-.card { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--c, var(--line)); border-radius: 8px; padding: 10px; display: grid; gap: 6px; cursor: grab; user-select: none; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: grid; gap: 6px; cursor: grab; user-select: none; }
 .card.is-done .card-title { text-decoration: line-through; color: var(--muted); }
 .card-title { font-weight: 500; overflow-wrap: anywhere; }
 .tl-wrap { display: grid; gap: 8px; }
@@ -693,7 +693,6 @@ dialog { position: fixed; }
 .tag { border: 0; background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); border-radius: 999px; padding: 0 7px; font-size: .76rem; line-height: 1.6; white-space: nowrap; }
 .tag:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
 .pill.tagpill { border: 0; background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); }
-.card { border-left-width: 1px; }
 .card-proj { display: inline-flex; align-items: center; gap: 6px; align-self: start; justify-self: start; font-size: .76rem; font-weight: 600; color: var(--ink); background: color-mix(in srgb, var(--c) 16%, var(--surface)); border-radius: 999px; padding: 1px 9px 1px 7px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card-proj .dot { background: var(--c); }
 .col.focus { animation: col-flash 1.4s ease-out 1; }
@@ -880,12 +879,12 @@ input[type=date], input[type=time] { min-width: 0; max-width: 100%; box-sizing: 
 .mitem.k-promo, .mitem.k-promo.bar { background: transparent; }
 .period-chip { background: linear-gradient(90deg, transparent var(--fill), color-mix(in srgb, var(--surface) 55%, transparent) var(--fill)), var(--cg, var(--c)); }
 
-/* group tables and board cards: gradient edge instead of a flat stripe */
-.mg-table, .mgroup.collapsed .mg-head { border-left-width: 1px; position: relative; }
+/* group tables: thin top hairline in the status color */
+.mg-table, .mgroup.collapsed .mg-head { position: relative; }
 .mg-table::before, .mgroup.collapsed .mg-head::before {
-  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: linear-gradient(180deg, var(--c), var(--c2, var(--c))); z-index: 1; pointer-events: none;
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, var(--c), var(--c2, var(--c))); z-index: 1; pointer-events: none;
 }
-.mgroup.collapsed .mg-head::before { border-radius: 8px 0 0 8px; }
+.mgroup.collapsed .mg-head { overflow: hidden; }
 
 /* project cards: soft gradient wash + top hairline in the project's colors */
 .pcard { position: relative; overflow: hidden; border-radius: 16px; border-color: var(--line);
