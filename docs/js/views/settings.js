@@ -2,7 +2,7 @@
 import { $, el, btn, option, armedDelete, copyText } from '../ui.js';
 import { ymd, today, newId } from '../dates.js';
 import { COLORS, COLOR_NAMES, normExtCal } from '../model.js';
-import { CLOUD, sb, state, config, refresh } from '../store.js';
+import { CLOUD, sb, state, config, refresh, invoke } from '../store.js';
 import { closeX } from '../editors.js';
 import { tasks, projects, events, memos, entries, recaps, extCals, extEvents } from '../db.js';
 import { normTask, normProject, normEvent, normMemo, normEntry } from '../model.js';
@@ -77,7 +77,7 @@ export function openSettings() {
     test.addEventListener('click', async () => {
       say(m, '테스트 알림을 보내는 중…');
       try {
-        const { data, error } = await sb.functions.invoke('weekly-digest', { body: { test: true } });
+        const { data, error } = await invoke('weekly-digest', { body: { test: true } });
         if (error) throw error;
         say(m, data && data.sent ? `보냈습니다 (${data.sent}대). 몇 초 안에 도착합니다.` : '보낼 기기를 찾지 못했습니다. 알림을 껐다가 다시 켜 보세요.', !(data && data.sent));
       } catch (e) { say(m, `테스트 알림을 보내지 못했습니다: ${(e && e.message) || e}`, true); }
@@ -274,7 +274,7 @@ async function syncNow(calendarId, m) {
   try {
     // Push any just-added calendar to the server before asking it to sync.
     const { flush } = await import('../store.js'); await flush();
-    const { data, error } = await sb.functions.invoke('calendar-sync', { body: calendarId ? { calendarId } : {} });
+    const { data, error } = await invoke('calendar-sync', { body: calendarId ? { calendarId } : {} });
     if (error) throw error;
     await refresh();
     const failed = (data && data.results || []).filter(r => r.error);

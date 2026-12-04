@@ -86,10 +86,35 @@ function loadCache() {
 
 export const pendingCount = () => outbox.size;
 
+// The access token lasts an hour. After sleep or a long stay in the background the client can
+// keep sending an expired one, so renew it ourselves before talking to the server.
+async function freshSession(force = false) {
+  if (!sb) return;
+  const { data } = await sb.auth.getSession();
+  const s = data && data.session;
+  if (!s) return;
+  if (force || !s.expires_at || s.expires_at * 1000 - Date.now() < 60_000) await sb.auth.refreshSession();
+}
+let authRetried = false; // one renewal per failure streak, so a refused write can't loop
+const authExpired = e => !!e && (e.status === 401 || e.code === 'PGRST301' || /jwt|token/i.test(e.message || ''));
+
+/** Server function call that renews the login once and retries when the token was refused. */
+export async function invoke(name, options) {
+  await freshSession();
+  let res = await sb.functions.invoke(name, options);
+  if (res.error && res.error.context && res.error.context.status === 401) {
+    await freshSession(true);
+    res = await sb.functions.invoke(name, options);
+  }
+  return res;
+}
+
 export async function flush() {
   if (!state.uid || state.flushing || !navigator.onLine || !outbox.size) { notify(); return; }
   state.flushing = true; notify();
+  let renewed = false;
   try {
+    await freshSession();
     for (const [key, op] of [...outbox.entries()]) {
       const res = op.op === 'delete'
         ? await sb.from(op.table).delete().eq('id', op.id)
@@ -98,9 +123,10 @@ export async function flush() {
       if (outbox.get(key) === op) outbox.delete(key);
       persist();
     }
-    state.syncError = null;
+    state.syncError = null; authRetried = false;
   } catch (e) {
-    state.syncError = (e && e.message) || String(e);
+    if (authExpired(e) && !authRetried) { authRetried = true; try { await freshSession(true); renewed = true; } catch { /* keep the error below */ } }
+    state.syncError = renewed ? null : ((e && e.message) || String(e));
   } finally {
     state.flushing = false; notify();
     if (!state.syncError && outbox.size) flush();
@@ -120,6 +146,7 @@ async function fetchAll(table) {
 export async function refresh() {
   if (!state.uid || !navigator.onLine) { notify(); return; }
   try {
+    await freshSession();
     const results = await Promise.all([...collections.values()].map(async c => [c, await fetchAll(c.table)]));
     for (const [c, rows] of results) {
       const m = new Map(rows.map(r => [r.id, c.fromRow(r)]));
@@ -172,5 +199,9 @@ export function stopSession() {
 }
 
 window.addEventListener('online', () => { refresh().then(flush); });
+// Coming back from sleep or another tab: renew the login and send what waited.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && state.uid) freshSession().catch(() => {}).then(flush);
+});
 window.addEventListener('offline', notify);
 setInterval(() => { if (outbox.size) flush(); }, 60000);

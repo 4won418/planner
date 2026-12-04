@@ -4,7 +4,7 @@ import { $, el, btn, option, empty, armedDelete, copyText, toast } from '../ui.j
 import { ymd, parse, md, today, hhmm, newId } from '../dates.js';
 import { normMemo, normEntry, normTask, normEvent, normTags, tagsText } from '../model.js';
 import { memos, entries, recaps, tasks, events, projects, activeProjects } from '../db.js';
-import { state, CLOUD, sb, flush, refresh as refreshStore } from '../store.js';
+import { state, CLOUD, flush, invoke, refresh as refreshStore } from '../store.js';
 import { openTask, openEvent } from '../editors.js';
 
 export const memoState = { id: null, pane: false };
@@ -132,7 +132,7 @@ async function aiRecap(memoId, all = false) {
   let retryAll = false;
   try {
     await flush(); // lines typed a moment ago must reach the server first
-    const { data, error } = await sb.functions.invoke('ai-recap', { body: { memoId, all } });
+    const { data, error } = await invoke('ai-recap', { body: { memoId, all } });
     if (error) {
       let b = null;
       try { b = await error.context.json(); } catch { /* not JSON */ }

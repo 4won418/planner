@@ -6,7 +6,7 @@ import { $, el, btn, toast, copyText } from '../ui.js';
 import { md, today, hhmm, newId } from '../dates.js';
 import { normMemo, normEntry } from '../model.js';
 import { memos, entries } from '../db.js';
-import { CLOUD, sb } from '../store.js';
+import { CLOUD, sb, invoke } from '../store.js';
 
 const LOCALE = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR' };
 const NAME = { en: 'EN', ja: 'JA', ko: 'KO' };
@@ -342,7 +342,7 @@ function loadSdk() {
 }
 async function speechApi(body) {
   if (!CLOUD || !sb) throw new Error('Azure 화자 구분은 로그인한 상태에서만 쓸 수 있습니다');
-  const { data, error } = await sb.functions.invoke('speech-token', { body });
+  const { data, error } = await invoke('speech-token', { body });
   if (error) {
     let msg = error.message;
     try { const j = await error.context.json(); if (j && j.error) msg = j.error; } catch {}
