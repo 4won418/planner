@@ -99,6 +99,7 @@ function entryEl(e, m) {
   const row = el('div', 'entry' + (e.sentTo ? ' sent' : ''));
   row.append(el('span', 'entry-time', timeOf(e.createdAt)));
   const body = el('div', 'entry-body');
+  if (editing && editing.id === e.id) { body.append(...editBox(e)); row.append(body); return row; }
   body.append(el('div', 'entry-text', e.body));
   const acts = el('div', 'entry-acts');
   if (e.sentTo) {
@@ -115,11 +116,37 @@ function entryEl(e, m) {
       btn('linkbtn', '일정으로', () => openEvent(null, { title: firstLine, memo: memoText, projectId: m.projectId }, ev => entries.put({ ...e, sentTo: `event:${ev.id}` }))),
     );
   }
+  acts.append(btn('linkbtn', '고치기', () => { editing = { id: e.id, text: e.body }; rerender(); }));
   const del = btn('linkbtn danger', '지우기'); armedDelete(del, () => entries.remove(e.id), '지우기');
   acts.append(del);
   body.append(acts);
   row.append(body);
   return row;
+}
+
+// ---------- edit one line ----------
+let editing = null; // { id, text } survives re-renders while the line is being edited
+function editBox(e) {
+  const ta = el('textarea', 'entry-edit');
+  ta.value = editing.text; ta.rows = 1;
+  ta.setAttribute('aria-label', '메모 고치기 (엔터로 저장, Shift+엔터로 줄바꿈, Esc로 취소)');
+  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 220) + 'px'; };
+  const cancel = () => { editing = null; rerender(); };
+  const save = () => {
+    const text = ta.value.trim();
+    if (!text) { toast('비워 둘 수는 없습니다. 지우려면 ‘지우기’를 누르세요.'); return; }
+    editing = null;
+    if (text !== e.body) entries.put(normEntry(e.id, { ...e, body: text })); else rerender();
+  };
+  ta.addEventListener('input', () => { editing.text = ta.value; grow(); });
+  ta.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape') { ev.preventDefault(); cancel(); }
+    else if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && ev.keyCode !== 229) { ev.preventDefault(); save(); }
+  });
+  setTimeout(() => { if (!ta.isConnected) return; grow(); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 0);
+  const acts = el('div', 'entry-acts editing');
+  acts.append(btn('linkbtn', '저장', save), btn('linkbtn', '취소', cancel));
+  return [ta, acts];
 }
 
 // ---------- AI recap (Gemini, server function ai-recap) ----------
