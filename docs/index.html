@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>4WON'S PLANNER</title>
-<meta name="description" content="업무·프로젝트·일정·회의 메모를 한곳에서. 마감 전부터 매주 체크리스트에 올라오는 플래너">
-<meta name="theme-color" content="#f3f4f9">
+<meta name="description" content="날씨, 건강 루틴, 목표를 매일 챙기는 플래너">
+<meta name="theme-color" content="#fcfcfc">
 <meta name="color-scheme" content="light">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
@@ -14,9 +14,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="4WON'S PLANNER">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -25,7 +23,6 @@
   <form class="auth-card" id="authForm" novalidate>
     <img src="icons/icon-192.png" alt="" width="56" height="56">
     <h1>4WON'S PLANNER</h1>
-    <p>완료할 때까지 매주 다시 챙겨 주는 업무 플래너<br>프로젝트·일정·회의 메모·번역까지 한곳에서</p>
     <div class="field">
       <label for="a-email">이메일</label>
       <input type="email" id="a-email" autocomplete="username" required>
@@ -43,41 +40,31 @@
 </section>
 
 <div class="shell" id="main" hidden>
-  <aside class="side" aria-label="메뉴">
-    <div class="side-brand"><img src="icons/icon-192.png" alt="" width="28" height="28"><b>4WON'S PLANNER</b></div>
-    <button class="btn primary side-add js-add" type="button">+ 추가</button>
+  <aside class="side" id="side" aria-label="메뉴">
+    <div class="side-brand">4WON'S PLANNER</div>
     <nav class="side-nav" aria-label="화면">
-      <button type="button" data-view="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V19h12V9.5"/></svg><span>홈</span></button>
-      <button type="button" data-view="week"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M15 17l2 2 4-4"/></svg><span>이번 주</span></button>
-      <button type="button" data-view="calendar"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>캘린더</span></button>
-      <button type="button" data-view="memos"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>메모</span></button>
-      <button type="button" data-view="translate"><svg viewBox="0 0 24 24"><path d="M3.5 5.5h9M8 3.5v2M5.5 5.5c.6 3 2.6 5.4 5.6 6.4M10.6 5.5c-.6 3-2.6 5.4-5.6 6.4"/><path d="M12.5 20.5l4-9 4 9M14 17.3h5"/></svg><span>번역</span></button>
+      <button type="button" data-view="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18z"/><path d="M9.5 20.5V15h5v5.5"/></svg><span>홈</span></button>
+      <button type="button" data-view="calendar"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15.5" rx="3.5"/><path d="M4 10.3h16M8.5 3v4M15.5 3v4"/></svg><span>캘린더</span></button>
     </nav>
     <div class="side-sec">
       <div class="side-sec-head">
-        <button type="button" class="side-sec-title" data-view="projects">프로젝트</button>
-        <button type="button" class="side-plus" id="sideNewProject" aria-label="새 프로젝트" title="새 프로젝트">+</button>
+        <span class="side-sec-title">목표</span>
+        <button type="button" class="side-plus" id="sideNewGoal" aria-label="새 목표" title="새 목표">+</button>
       </div>
-      <div class="side-projects" id="sideProjects"></div>
+      <div class="side-projects" id="sideGoals"></div>
     </div>
+    <p class="sync-line"><span class="sync-dot js-sync-dot"></span><span class="js-sync-note">불러오는 중…</span></p>
     <div class="side-foot">
-      <p class="sync-line"><span class="sync-dot js-sync-dot"></span><span class="js-sync-note">불러오는 중…</span></p>
-      <button class="iconbtn js-settings" type="button" aria-label="설정" title="설정">
-        <span class="ic-img ic-gear" aria-hidden="true"></span>
-      </button>
+      <button class="iconbtn js-settings" type="button" aria-label="설정" title="설정"><span class="ic-img ic-gear" aria-hidden="true"></span></button>
+      <button class="side-add js-add" type="button">추가</button>
     </div>
   </aside>
 
   <div class="mainarea">
     <header class="mtop">
-      <div class="brand">
-        <h1>4WON'S PLANNER</h1>
-        <p><span class="sync-dot js-sync-dot"></span><span class="js-sync-note">불러오는 중…</span></p>
-      </div>
-      <button class="iconbtn js-add" type="button" aria-label="추가" title="추가"><span class="ic-img ic-plus" aria-hidden="true"></span></button>
-      <button class="iconbtn js-settings" type="button" aria-label="설정" title="설정">
-        <span class="ic-img ic-gear" aria-hidden="true"></span>
-      </button>
+      <button class="iconbtn" id="menuBtn" type="button" aria-label="메뉴" title="메뉴" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 8.5h17M3.5 15.5h17"/></svg></button>
+      <div class="brand"><span class="sync-dot js-sync-dot"></span>4WON'S PLANNER</div>
+      <button class="iconbtn js-add" type="button" aria-label="추가" title="추가"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
     </header>
 
     <div id="banner" class="banner" hidden></div>
@@ -89,150 +76,25 @@
       <div id="dashBody" class="home-grid"></div>
     </section>
 
-    <section id="view-week" class="view" hidden>
-      <div class="page-head"><h1>이번 주</h1></div>
-      <div class="periodbar">
-        <button class="navbtn" id="wkPrev" type="button" aria-label="이전 주">‹</button>
-        <button class="navbtn" id="wkNext" type="button" aria-label="다음 주">›</button>
-        <div class="period">
-          <div class="period-label" id="wkLabel"></div>
-          <div class="period-meta" id="wkMeta"></div>
-        </div>
-        <button class="btn ghost" id="wkToday" type="button">이번 주로</button>
-      </div>
-      <div id="weekBody" class="home-body"></div>
-    </section>
-
     <section id="view-calendar" class="view" hidden>
       <div class="cal-head">
         <button class="btn ghost" id="mToday" type="button">오늘</button>
         <button class="navbtn" id="mPrev" type="button" aria-label="이전">‹</button>
         <button class="navbtn" id="mNext" type="button" aria-label="다음">›</button>
         <h1 class="cal-title" id="mLabel"></h1>
-        <span class="spacer"></span>
-        <div class="cal-filters" role="group" aria-label="표시할 항목">
-          <label class="fchip f-todo"><input type="checkbox" data-cf="todo" checked><span>Todo</span></label>
-          <label class="fchip f-event"><input type="checkbox" data-cf="event" checked><span>일정</span></label>
-          <label class="fchip f-promo"><input type="checkbox" data-cf="promo"><span>프로모션</span></label>
-        </div>
-        <div class="seg" role="tablist" aria-label="보기">
-          <button type="button" data-calview="month" aria-selected="true">월</button>
-          <button type="button" data-calview="week" aria-selected="false">주</button>
-        </div>
       </div>
-      <div id="cal" class="mcal"></div>
-      <div class="agenda" id="agenda"></div>
+      <div id="cal" class="record"></div>
     </section>
 
-    <section id="view-projects" class="view" hidden>
-      <div id="projOverview"></div>
-      <div id="projPage" hidden>
-        <div class="ppage-head" id="projHead"></div>
-        <div class="vtabs" role="tablist" aria-label="보기 방식">
-          <button type="button" data-pview="dash" aria-selected="true">대시보드</button>
-          <button type="button" data-pview="board" aria-selected="false">보드</button>
-          <button type="button" data-pview="table" aria-selected="false">메인 테이블</button>
-          <button type="button" data-pview="timeline" aria-selected="false">타임라인</button>
-        </div>
-        <div class="ptoolbar">
-          <button class="btn primary" id="projNewTask" type="button">+ 새 업무</button>
-          <input type="search" id="projSearch" placeholder="업무 검색 · #해시태그" aria-label="업무 검색">
-          <label class="inline-check" for="hideDone" id="hideDoneWrap"><input type="checkbox" id="hideDone" checked><span>완료 숨기기</span></label>
-        </div>
-        <div id="projBody" class="proj-body"></div>
-      </div>
-    </section>
-
-    <section id="view-memos" class="view" hidden>
-      <div class="memo-layout" id="memoLayout">
-        <aside class="memo-side">
-          <button class="btn primary" id="memoNew" type="button">+ 새 메모</button>
-          <div id="memoItems" class="memo-items"></div>
-        </aside>
-        <section class="memo-pane" id="memoPane" hidden>
-          <div class="memo-head">
-            <button class="navbtn back" id="memoBack" type="button" aria-label="메모 목록으로">‹</button>
-            <input type="text" id="memoTitle" class="memo-title" maxlength="80" aria-label="메모 제목">
-            <select id="memoProject" aria-label="연결 프로젝트"></select>
-            <button class="linkbtn danger" id="memoDelete" type="button">메모 삭제</button>
-          </div>
-          <div id="memoRecaps" class="memo-recaps"></div>
-          <div id="memoStream" class="memo-stream" aria-live="polite"></div>
-          <div class="composer">
-            <textarea id="memoInput" rows="2" aria-label="메모 입력 (엔터로 보내기, Shift+엔터로 줄바꿈)"></textarea>
-            <div class="composer-bar">
-              <button class="composer-tool ai" id="memoAiRecap" type="button" title="Gemini가 이 메모를 회의 정리본과 등록 제안으로 바꿉니다"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.6 4.6 3.4 7.4 9 9-5.6 1.6-8.4 4.4-9 9-.6-4.6-3.4-7.4-9-9 5.6-1.6 8.4-4.4 9-9z"/></svg><span>AI 리캡</span></button>
-              <span class="spacer"></span>
-              <button class="send-btn" id="memoSend" type="button" aria-label="보내기" title="보내기 (엔터)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
-            </div>
-          </div>
-          <div class="recap-hint" id="recapHint"></div>
-        </section>
-        <div class="memo-empty" id="memoEmpty">
-          <div class="empty"><strong>회의하면서 바로 적어 두세요</strong><p>메모방을 하나 만들고 엔터만 치면 한 줄씩 쌓입니다. 각 줄은 업무나 일정으로 바로 보낼 수 있고, Claude에게 리캡을 부탁하면 정리와 등록 제안이 여기 붙습니다.</p></div>
-        </div>
-      </div>
-    </section>
-    <section id="view-translate" class="view" hidden>
-      <div class="page-head lt-head">
-        <h2>실시간 번역</h2>
-        <span class="spacer"></span>
-        <div class="seg" id="tlSrc" role="tablist" aria-label="말하는 언어">
-          <button type="button" data-lang="en">English</button><button type="button" data-lang="ja">日本語</button><button type="button" data-lang="ko">한국어</button>
-        </div>
-      </div>
-      <div class="lt-opts">
-        <span class="lt-label">번역</span>
-        <div class="chips" id="tlTargets">
-          <label class="chip-check"><input type="checkbox" value="ko">한국어</label>
-          <label class="chip-check"><input type="checkbox" value="ja">日本語</label>
-          <label class="chip-check"><input type="checkbox" value="en">English</label>
-        </div>
-        <span class="spacer"></span>
-        <button class="btn ghost lt-fs" id="tlFsDown" type="button" aria-label="글자 작게">가−</button>
-        <button class="btn ghost lt-fs" id="tlFsUp" type="button" aria-label="글자 크게">가+</button>
-      </div>
-      <div class="lt-log" id="tlLog" aria-live="polite">
-        <div class="lt-empty" id="tlEmpty"><strong>회의 중에 켜 두세요</strong><p>듣기를 누르면 말하는 내용이 자막으로 흐르고, 말이 잠깐 멈출 때마다 한 문장씩 정리되며 번역이 붙습니다. 끝나면 메모로 저장해 AI 리캡으로 정리할 수 있습니다.</p></div>
-      </div>
-      <div class="lt-dock">
-        <button class="lt-mic" id="tlMic" type="button" aria-label="듣기 시작"><svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg><span>듣기</span></button>
-        <p class="lt-status" id="tlStatus">대기 중</p>
-        <button class="btn primary" id="tlSave" type="button" disabled>메모로 저장</button>
-        <button class="btn ghost" id="tlOpenMemo" type="button" hidden>메모 열기</button>
-        <button class="btn ghost" id="tlClear" type="button">새 회의</button>
-      </div>
-      <details class="lt-settings">
-        <summary>번역 설정</summary>
-        <div class="lt-grid">
-          <label>음성 인식<select id="tlStt"><option value="device">기기 내장 (무료, 화자 구분 없음)</option><option value="azure">Azure 화자 자동 구분 (월 5시간 무료)</option></select></label>
-          <label>번역 엔진<select id="tlEngine"><option value="google">무료 (키 없음, Google 웹 번역)</option><option value="azure">Azure Translator 무료 키 (월 200만 자)</option></select></label>
-          <label>문장 끊는 기준<select id="tlPause"><option value="900">짧게 0.9초</option><option value="1300">보통 1.3초</option><option value="2000">길게 2초</option></select></label>
-          <div id="tlAzure" class="lt-azure" hidden>
-            <label>Azure 키<input type="password" id="tlAzKey" autocomplete="off"></label>
-            <label>Azure 지역<input type="text" id="tlAzRegion" autocomplete="off" placeholder="koreacentral"></label>
-          </div>
-          <label class="lt-check"><input type="checkbox" id="tlPreview"> 말하는 중에도 번역 미리보기</label>
-          <label class="lt-check"><input type="checkbox" id="tlWake"> 듣는 동안 화면 꺼짐 방지</label>
-        </div>
-        <p class="quiet">무료 엔진이 막히면 MyMemory(하루 약 5천 자)로 넘어갑니다. 번역 기록과 키는 이 기기에만 저장되고, 메모로 저장한 것만 동기화됩니다. 아이폰은 설정 › Siri › 받아쓰기가 켜져 있어야 합니다.</p>
-        <p class="quiet">번역이 멈추면 바로 아래 버튼으로 진단 기록을 복사해 Claude에게 붙여 넣어 주세요. <button class="linkbtn" id="tlDiag" type="button">진단 기록 복사</button></p>
-      </details>
-    </section>
   </div>
 
   <nav class="bottom-nav" aria-label="화면">
-    <button type="button" data-view="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V19h12V9.5"/></svg><span>홈</span></button>
-    <button type="button" data-view="week"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h7"/><path d="M15 17l2 2 4-4"/></svg><span>이번 주</span></button>
-    <button type="button" data-view="calendar"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span>캘린더</span></button>
-    <button type="button" data-view="projects"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="16.5" y="4" width="4" height="13" rx="1.5"/></svg><span>프로젝트</span></button>
-    <button type="button" data-view="memos"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg><span>메모</span></button>
-      <button type="button" data-view="translate"><svg viewBox="0 0 24 24"><path d="M3.5 5.5h9M8 3.5v2M5.5 5.5c.6 3 2.6 5.4 5.6 6.4M10.6 5.5c-.6 3-2.6 5.4-5.6 6.4"/><path d="M12.5 20.5l4-9 4 9M14 17.3h5"/></svg><span>번역</span></button>
+    <button type="button" data-view="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v7a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18z"/><path d="M9.5 20.5V15h5v5.5"/></svg><span>홈</span></button>
+    <button type="button" data-view="calendar"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15.5" rx="3.5"/><path d="M4 10.3h16M8.5 3v4M15.5 3v4"/></svg><span>캘린더</span></button>
   </nav>
 </div>
 
 <dialog id="sheet" aria-label="편집"></dialog>
-<div id="toast" class="toast" role="status" hidden></div>
 
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>

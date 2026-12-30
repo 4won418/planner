@@ -1,17 +1,13 @@
-// 홈: today at a glance — this week's checklist, weather, upcoming deadlines, today's schedule,
-// project progress, and recap suggestions waiting for review.
-import { $, el, btn, ddayEl } from '../ui.js';
-import { ymd, parse, addDays, today, weekStart, md, mdLong, DOW, pad } from '../dates.js';
-import { weekRole, isCheckedIn, eventsOn, byDue } from '../model.js';
-import { tasks, recaps, memos, activeProjects, allEvents } from '../db.js';
+// 홈: 날씨, 건강 루틴, 목표.
+import { $, el, btn } from '../ui.js';
+import { ymd, parse, addDays, today, mdLong, DOW, pad } from '../dates.js';
+import { isOn, dayRate, monthRate } from '../model.js';
+import { routines, goals, bySort } from '../db.js';
 import { state } from '../store.js';
-import { openTask, closeX } from '../editors.js';
-import { eventRow, taskRow } from './common.js';
-import { battery } from './projects.js';
+import { closeX } from '../editors.js';
+import { routineGroups, goalRow, openGoals, barEl, openPill, openRoutine, openGoal } from './care.js';
 import { HOME_PLACE, WMO, ICONS, weatherUrl, hoursOf, compareYesterday, todayTip } from '../weather.js';
 
-let nav = () => {};
-export const setDashNav = fn => { nav = fn; };
 const rerender = () => window.dispatchEvent(new Event('planner:render'));
 
 // ---------- weather (Open-Meteo, no key) ----------
@@ -155,86 +151,38 @@ function openWeather() {
   sheet.querySelector('.sheet-x').focus({ preventScroll: true });
 }
 
-// ---------- progress ring ----------
-function ring(done, total) {
-  const pct = total ? done / total : 0;
-  const s = el('div', 'ring');
-  s.innerHTML = `<svg viewBox="0 0 42 42"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--br-a)"/><stop offset=".55" style="stop-color:var(--br-b)"/><stop offset="1" style="stop-color:var(--br-c)"/></linearGradient></defs><circle class="ring-bg" cx="21" cy="21" r="17"/><circle class="ring-fg" cx="21" cy="21" r="17" stroke-dasharray="${(pct * 106.8).toFixed(1)} 106.8"/></svg>`;
-  s.append(el('b', null, total ? `${Math.round(pct * 100)}%` : '–'));
-  return s;
-}
-
 export function renderDashboard() {
   const body = $('#dashBody'); body.textContent = '';
   body.className = 'home-grid';
-  const t = today(), tStr = ymd(t), W = weekStart(t);
+  const t = today(), tStr = ymd(t);
   const hour = new Date().getHours();
   $('#dashHello').textContent = hour < 12 ? '좋은 아침입니다' : hour < 18 ? '좋은 오후입니다' : '오늘도 수고하셨습니다';
   $('#dashDate').textContent = `${t.getFullYear()}년 ${mdLong(t)}`;
   if (!state.loaded) { body.append(el('div', 'empty span2', '불러오는 중…')); return; }
 
-  // ---- row 1: this week (wide) + weather ----
-  const groups = { overdue: [], due: [], ahead: [], nodue: [], done: [] };
-  tasks.all().forEach(it => { const r = weekRole(it, W); if (r) groups[r].push(it); });
-  const active = [...groups.overdue, ...groups.due, ...groups.ahead, ...groups.nodue];
-  const checked = active.filter(it => isCheckedIn(it, W)).length + groups.done.length;
-  const totalWeek = active.length + groups.done.length;
-  const wk = el('div', 'widget week-card');
-  const wh = el('div', 'wx-head'); wh.append(el('h3', null, '이번 주 체크리스트'), el('span', 'spacer'), btn('linkbtn', '전체 보기', () => nav('week'))); wk.append(wh);
-  const wb = el('div', 'week-sum');
-  wb.append(ring(checked, totalWeek));
-  const nums = el('div', 'week-nums');
-  [['확인·완료', checked], ['남은 일', totalWeek - checked], ['기한 지남', groups.overdue.length], ['이번 주 마감', groups.due.length]].forEach(([l, v], i) => {
-    const n = el('div', 'wn' + (i === 2 && v ? ' late' : '')); n.append(el('b', null, String(v)), el('span', null, l)); nums.append(n);
-  });
-  wb.append(nums); wk.append(wb);
-  const focus = [...groups.overdue, ...groups.due].sort(byDue).filter(it => !isCheckedIn(it, W)).slice(0, 4);
-  if (focus.length) { const g = el('div', 'group'); focus.forEach(it => g.append(taskRow(it, W))); wk.append(g); }
-  else wk.append(el('p', 'quiet', totalWeek ? '급한 일은 모두 챙겼습니다.' : '이번 주 체크리스트가 비어 있습니다.'));
-  body.append(wk, weatherCard());
+  const head = (title, ...adds) => { const h = el('div', 'wx-head'); h.append(el('h3', null, title), el('span', 'spacer'), ...adds.map(([label, fn]) => btn('linkbtn', label, fn))); return h; };
 
-  // ---- row 2: upcoming deadlines (wide) + today ----
-  const up = el('div', 'widget');
-  up.append(el('h3', null, '다가오는 마감 (14일)'));
-  const until = ymd(addDays(t, 14));
-  const soon = tasks.all().filter(x => !x.done && x.due && x.due <= until).sort(byDue).slice(0, 8);
-  if (!soon.length) up.append(el('p', 'quiet', '2주 안에 마감되는 업무가 없습니다.'));
-  const ul = el('div', 'group');
-  soon.forEach(x => { const r = btn('mini-row', '', () => openTask(x.id)); r.title = x.title; r.append(ddayEl(x.due, false), el('span', 'mini-title', x.title), el('span', 'mini-time', md(parse(x.due)))); ul.append(r); });
-  up.append(ul);
+  // ---- health ----
+  const health = el('div', 'widget');
+  health.append(head('건강', ['+ 약 · 영양제', () => openPill(null)], ['+ 루틴', () => openRoutine(null)]));
+  const list = routines.all().filter(r => isOn(r, t)).sort(bySort);
+  if (list.length) {
+    const { met, total } = dayRate(list, t);
+    const month = monthRate(routines.all(), new Date(t.getFullYear(), t.getMonth(), 1));
+    const sum = el('div', 'week-sum'), nums = el('div', 'week-nums');
+    [['오늘 완료', met], ['남음', total - met], ['이번 달 달성률', month.total ? `${Math.round(month.met / month.total * 100)}%` : '–']].forEach(([l, v]) => {
+      const n = el('div', 'wn'); n.append(el('b', null, String(v)), el('span', null, l)); nums.append(n);
+    });
+    sum.append(nums, barEl(`${met / total * 100}%`)); health.append(sum);
+    health.append(...routineGroups(list, t));
+  } else health.append(el('p', 'quiet', routines.all().length ? '오늘 챙길 루틴이 없습니다.' : '등록한 약이나 루틴이 없습니다.'));
 
-  const td = el('div', 'widget');
-  const th = el('div', 'wx-head'); th.append(el('h3', null, '오늘 일정'), el('span', 'spacer'), btn('linkbtn', '캘린더', () => nav('calendar'))); td.append(th);
-  const evs = eventsOn(allEvents(tStr, tStr), tStr);
-  if (!evs.length) td.append(el('p', 'quiet', '오늘은 일정이 없습니다.'));
-  else { const g = el('div', 'group'); evs.forEach(e => g.append(eventRow(e, tStr))); td.append(g); }
-  const tomorrow = ymd(addDays(t, 1)), tmr = eventsOn(allEvents(tomorrow, tomorrow), tomorrow);
-  if (tmr.length) { td.append(el('h4', 'sub-h', `내일 ${tmr.length}개`)); const g = el('div', 'group'); tmr.slice(0, 3).forEach(e => g.append(eventRow(e, tomorrow))); td.append(g); }
-  body.append(up, td);
-
-  // ---- row 3: projects ----
-  const pr = el('div', 'widget span2');
-  const ph = el('div', 'wx-head'); ph.append(el('h3', null, '업무 진행률'), el('span', 'spacer'), btn('linkbtn', '프로젝트', () => nav('projects'))); pr.append(ph);
-  const ps = activeProjects();
-  if (!ps.length) pr.append(el('p', 'quiet', '프로젝트를 만들면 진행률이 여기에 보입니다.'));
-  const bars = el('div', 'hbars');
-  ps.forEach(p => {
-    const items = tasks.all().filter(x => x.projectId === p.id);
-    const done = items.filter(x => x.done).length;
-    const r = btn('hbar', '', () => nav('projects', { project: p.id }));
-    const lab = el('span', 'hbar-label'); lab.append(el('span', 'dot c-' + p.color), el('span', null, p.name));
-    r.append(lab, battery(items), el('span', 'hbar-num', items.length ? `${Math.round(done / items.length * 100)}%` : '–'));
-    bars.append(r);
-  });
-  pr.append(bars);
-  body.append(pr);
-
-  // ---- recaps waiting ----
-  const waiting = recaps.all().map(r => ({ r, n: r.proposals.filter(p => p.status === 'pending').length, m: memos.get(r.memoId) })).filter(x => x.n && x.m);
-  if (waiting.length) {
-    const rc = el('div', 'widget span2 recap-wait');
-    rc.append(el('h3', null, `검토할 리캡 제안 ${waiting.reduce((a, x) => a + x.n, 0)}건`));
-    waiting.forEach(x => { const r = btn('mini-row', '', () => nav('memos', { memo: x.m.id })); r.append(el('span', 'pill recap-pill', `${x.n}건`), el('span', 'mini-title', x.m.title)); rc.append(r); });
-    body.append(rc);
-  }
+  // ---- goals: open ones first, by date ----
+  const gl = el('div', 'widget');
+  gl.append(head('목표', ['+ 추가', () => openGoal(null)]));
+  const gs = [...openGoals(), ...goals.all().filter(g => g.doneAt).sort((a, b) => b.doneAt.localeCompare(a.doneAt))];
+  if (gs.length) { const g = el('div', 'group'); gs.forEach(x => g.append(goalRow(x))); gl.append(g); }
+  else gl.append(el('p', 'quiet', '등록한 목표가 없습니다.'));
+  const left = el('div', 'home-col'), right = el('div', 'home-col');
+  left.append(health); right.append(weatherCard(), gl); body.append(left, right);
 }

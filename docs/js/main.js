@@ -1,55 +1,69 @@
 import { $, $$, el, btn, showBanner, hideBanner } from './ui.js';
-import { parse, sunStart } from './dates.js';
 import { CLOUD, sb, state, onChange, startLocal, startSession, stopSession, refresh, flush, pendingCount } from './store.js';
-import { tasks, activeProjects } from './db.js';
-import { setNavigator, openAdd, openProject } from './editors.js';
-import { renderDashboard, setDashNav } from './views/dashboard.js';
-import { renderWeek, wireWeek, rollWeekIfNeeded } from './views/week.js';
-import { renderCalendar, wireCalendar, calState } from './views/calendar.js';
-import { renderProjects, wireProjects, projState, openProjectPage } from './views/projects.js';
-import { renderMemos, wireMemos, memoState, newMemo } from './views/memos.js';
-import { renderTranslate, wireTranslate, setTransNav } from './views/translate.js';
+import { renderDashboard } from './views/dashboard.js';
+import { renderCalendar, wireCalendar } from './views/calendar.js';
+import { openAdd, openGoal, openGoals, goalPct } from './views/care.js';
 import { openSettings } from './views/settings.js';
 
-const VIEWS = ['home', 'week', 'calendar', 'projects', 'memos', 'translate'];
+const VIEWS = ['home', 'calendar'];
 let view = 'home';
 
-function setView(v, opts = {}) {
-  view = VIEWS.includes(v) ? v : 'home';
-  if (view === 'projects') projState.pid = opts.project !== undefined ? opts.project : (opts.keep ? projState.pid : null);
-  if (view === 'memos' && opts.memo) { memoState.id = opts.memo; memoState.pane = true; }
+function setView(v) {
+  closeMenu(); pageY = page().scrollTop = 0;
+  view = v;
   history.replaceState(null, '', '#' + view);
-  if (view === 'memos' && opts.newMemo) { render(); newMemo(); return; }
   render();
   window.scrollTo(0, 0);
 }
 
+// Phone menu: menu and page slide together. While body has .menu-open the page is its own scroll box, so it keeps its place;
+// .menu-in is where they rest, and .menu-open goes only after the slide back has finished.
+const page = () => $('.mainarea'), bodyCls = () => document.body.classList, menuOpen = () => bodyCls().contains('menu-in');
+let pageY = 0, byKey = false; // focus moves only for keyboard users, so a tap leaves no ring
+const setMenu = on => {
+  bodyCls().toggle('menu-in', on);
+  page().inert = $('.bottom-nav').inert = on;
+  $('#menuBtn').setAttribute('aria-expanded', String(on));
+};
+function openMenu(e) {
+  byKey = e.detail === 0;
+  if (!bodyCls().contains('menu-open')) {
+    pageY = window.scrollY;
+    bodyCls().add('menu-open');
+    page().scrollTop = pageY;
+    page().getBoundingClientRect(); // start the slide from the closed position
+  }
+  setMenu(true);
+  if (byKey) $('.side-nav button').focus({ preventScroll: true });
+}
+function closeMenu() {
+  if (!menuOpen()) return;
+  setMenu(false);
+  if (byKey) $('#menuBtn').focus({ preventScroll: true });
+  Promise.allSettled(page().getAnimations().map(a => a.finished)).then(() => {
+    if (menuOpen() || !bodyCls().contains('menu-open')) return;
+    bodyCls().remove('menu-open');
+    window.scrollTo(0, pageY);
+  });
+}
+
 function render() {
   if ($('#main').hidden) return;
-  $$('[data-view]').forEach(b => b.setAttribute('aria-current', String(b.dataset.view === view && !(view === 'projects' && b.classList.contains('side-sec-title') && projState.pid))));
+  $$('[data-view]').forEach(b => b.setAttribute('aria-current', String(b.dataset.view === view)));
   VIEWS.forEach(v => { $('#view-' + v).hidden = v !== view; });
   document.body.dataset.view = view;
-  renderSideProjects();
-  if (view === 'home') renderDashboard();
-  else if (view === 'week') renderWeek();
-  else if (view === 'calendar') renderCalendar();
-  else if (view === 'projects') renderProjects();
-  else if (view === 'translate') renderTranslate();
-  else renderMemos();
+  renderSideGoals();
+  if (view === 'home') renderDashboard(); else renderCalendar();
   updateSync();
 }
 
-function renderSideProjects() {
-  const box = $('#sideProjects'); box.textContent = '';
-  const item = (id, label, color, n) => {
-    const b = btn('side-proj' + (view === 'projects' && projState.pid === id ? ' on' : ''), '', () => setView('projects', { project: id }));
-    if (color) b.append(el('span', 'dot c-' + color)); else b.append(el('span', 'dot all'));
-    b.append(el('span', 'side-proj-name', label));
-    if (n) b.append(el('span', 'side-count', String(n)));
+function renderSideGoals() {
+  const box = $('#sideGoals'); box.textContent = '';
+  openGoals().forEach(g => {
+    const b = btn('side-proj', '', () => openGoal(g.id));
+    b.append(el('span', 'dot c-blue'), el('span', 'side-proj-name', g.title), el('span', 'side-count', goalPct(g)));
     box.append(b);
-  };
-  activeProjects().forEach(p => item(p.id, p.name, p.color, tasks.all().filter(t => t.projectId === p.id && !t.done).length));
-  item('all', '전체 업무', null, 0);
+  });
 }
 
 function updateSync() {
@@ -104,37 +118,25 @@ function wire() {
   $$('[data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
   $$('.js-add').forEach(b => b.addEventListener('click', () => openAdd()));
   $$('.js-settings').forEach(b => b.addEventListener('click', openSettings));
-  $('#sideNewProject').addEventListener('click', () => openProject(null, p => { if (p) setView('projects', { project: p.id }); }));
+  $('#menuBtn').addEventListener('click', e => { e.stopPropagation(); openMenu(e); });
+  document.addEventListener('click', e => { if (menuOpen() && !e.target.closest('.side, dialog')) closeMenu(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').open) closeMenu(); });
+  matchMedia('(min-width: 900px)').addEventListener('change', closeMenu);
+  $('#sideNewGoal').addEventListener('click', () => openGoal(null));
   $('#authForm').addEventListener('submit', e => { e.preventDefault(); onAuth('login'); });
   $('#authSignup').addEventListener('click', () => onAuth('signup'));
-  wireWeek(); wireCalendar(); wireProjects(); wireMemos(); wireTranslate();
-  setNavigator(setView); setDashNav(setView); setTransNav(setView);
+  wireCalendar();
   onChange(render);
   window.addEventListener('planner:render', render);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
-    rollWeekIfNeeded();
     refresh().then(flush); render();
   });
-}
-
-// Opened from the desktop widget: ?open=web+planner://calendar/2026-11-12 (or …://home).
-function openFromLink() {
-  const raw = new URLSearchParams(location.search).get('open');
-  if (!raw) return;
-  const m = /^web\+planner:\/*([a-z]+)(?:\/(\d{4}-\d{2}-\d{2}))?/.exec(raw);
-  if (m && VIEWS.includes(m[1])) view = m[1];
-  if (m && m[1] === 'calendar' && m[2]) {
-    const d = parse(m[2]);
-    calState.month = new Date(d.getFullYear(), d.getMonth(), 1); calState.week = sunStart(d); calState.selected = m[2];
-  }
-  history.replaceState(null, '', location.pathname + '#' + view);
 }
 
 function boot() {
   const h = (location.hash || '').slice(1);
   if (VIEWS.includes(h)) view = h;
-  openFromLink();
   wire();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!CLOUD) { showMain(); startLocal(); return; }
@@ -149,4 +151,3 @@ function boot() {
 }
 
 boot();
-export { openProjectPage };

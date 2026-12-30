@@ -1,13 +1,13 @@
 {
   "name": "4WON'S PLANNER",
   "short_name": "4WON'S PLANNER",
-  "description": "마감일과 리마인드 시작 시점을 정하면 완료할 때까지 매주 체크리스트에 다시 올라오는 투두·캘린더 플래너",
+  "description": "날씨, 건강 루틴, 목표를 매일 챙기는 플래너",
   "lang": "ko",
-  "start_url": "./#week",
+  "start_url": "./#home",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f2f4f6",
-  "theme_color": "#1d5c8c",
+  "background_color": "#fcfcfc",
+  "theme_color": "#fcfcfc",
   "icons": [
     {
       "src": "icons/icon-192.png",
@@ -30,18 +30,8 @@
   ],
   "shortcuts": [
     {
-      "name": "이번 주",
-      "url": "./#week"
-    },
-    {
       "name": "캘린더",
       "url": "./#calendar"
-    }
-  ],
-  "protocol_handlers": [
-    {
-      "protocol": "web+planner",
-      "url": "./?open=%s"
     }
   ],
   "launch_handler": {

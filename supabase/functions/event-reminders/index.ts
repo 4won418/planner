@@ -1,63 +1,66 @@
-// Runs every minute from pg_cron. Sends "n분 후 · 회의" pushes for event reminders that came due
-// in the last few minutes. reminder_log makes each (event, minutes, moment) fire only once, and a
-// moved event gets its reminders again because the moment is part of the key.
-import { CORS, json, adminClient, caller, sendPush, type Sub, DAY, fmtDate, seoulToday, seoulInstant } from '../_shared/push.ts';
-import { occurrenceStarts, type Recur } from '../_shared/recur.ts';
+// Runs every minute from pg_cron. Pushes a routine's reminder at each of its times unless today's
+// target is already met; medicines due at the same time go out as one push, without those already
+// taken. reminder_log makes each (routine, moment) fire only once.
+import { CORS, json, adminClient, caller, sendPush, type Sub, fmtDate, seoulToday, seoulInstant } from '../_shared/push.ts';
 
-type Ev = { id: string; user_id: string; title: string; start_date: string; end_date: string; start_time: string | null; end_time: string | null; location: string; remind_minutes: number[]; recur: Recur | null };
-const ALL_DAY_AT = '09:00'; // all-day events remind relative to 9 AM
+type Routine = { id: string; user_id: string; title: string; days: number[]; target: number; unit: string; remind: string[]; log: Record<string, number>; kind: string; slots: Record<string, string>; taken: Record<string, string[]> };
+type Push = { ids: string[]; user_id: string; fireAt: number; title: string; names: string[]; body: string };
+const SLOT: Record<string, string> = { morning: '아침', noon: '오후', evening: '저녁', night: '자기 전' };
 const WINDOW = 5 * 60000;   // tolerate a late or skipped cron tick
-
-const label = (m: number) => m === 0 ? '지금' : m % 1440 === 0 ? `${m / 1440}일 후` : m % 60 === 0 ? `${m / 60}시간 후` : `${m}분 후`;
 
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
   const admin = adminClient();
   const who = await caller(req, admin);
-  if (!who || !who.cron) return json({ error: 'unauthorized' }, 401);
+  if (!who) return json({ error: 'unauthorized' }, 401);
+  if (!who.cron) { // the "테스트 알림 받기" button: only the signed-in person's own devices
+    const { data, error } = await admin.from('push_subscriptions').select('endpoint,user_id,p256dh,auth').eq('user_id', who.userId);
+    if (error) return json({ error: error.message }, 500);
+    return json(await sendPush(admin, (data ?? []) as Sub[], { title: '테스트 알림', body: '알림이 정상으로 도착했습니다.', url: './#home', tag: 'test' }));
+  }
 
-  const now = Date.now();
-  const today = seoulToday();
-  // Reminders reach at most a week ahead; repeating events are expanded into that window.
-  const from = fmtDate(today - DAY), to = fmtDate(today + 8 * DAY);
-  const { data: evs, error } = await admin.from('events')
-    .select('id,user_id,title,start_date,end_date,start_time,end_time,location,remind_minutes,recur')
-    .lte('start_date', to).or(`start_date.gte.${from},recur.not.is.null`);
+  const now = Date.now(), t = seoulToday(), day = fmtDate(t), dow = new Date(t).getUTCDay();
+  const { data, error } = await admin.from('routines').select('id,user_id,title,days,target,unit,remind,log,kind,slots,taken');
   if (error) return json({ error: error.message }, 500);
-
-  const due: { ev: Ev; minutes: number; fireAt: number; startAt: number }[] = [];
-  for (const ev of (evs ?? []) as Ev[]) {
-    for (const day of occurrenceStarts(ev, from, to)) {
-      const startAt = seoulInstant(day, ev.start_time ?? ALL_DAY_AT);
-      for (const m of ev.remind_minutes ?? []) {
-        const fireAt = startAt - m * 60000;
-        if (fireAt <= now && fireAt > now - WINDOW) due.push({ ev, minutes: m, fireAt, startAt });
+  const inWindow = (at: number) => at <= now && at > now - WINDOW;
+  const due: Push[] = [];
+  for (const r of ((data ?? []) as Routine[]).filter(r => r.days.includes(dow))) {
+    if (r.kind === 'pill') {
+      for (const [slot, time] of Object.entries(r.slots)) {
+        const fireAt = seoulInstant(day, time);
+        if (!inWindow(fireAt) || r.taken[day]?.includes(slot)) continue;
+        const name = r.unit ? `${r.title} ${r.unit}` : r.title, title = `${SLOT[slot] ?? ''} 약 먹을 시간`.trim();
+        const same = due.find(x => x.user_id === r.user_id && x.fireAt === fireAt && x.title === title);
+        if (same) { same.ids.push(r.id); same.names.push(name); } else due.push({ ids: [r.id], user_id: r.user_id, fireAt, title, names: [name], body: '' });
+      }
+    } else if ((r.log[day] ?? 0) < r.target) {
+      for (const fireAt of r.remind.map(time => seoulInstant(day, time)).filter(inWindow)) {
+        due.push({ ids: [r.id], user_id: r.user_id, fireAt, title: r.title, names: [], body: r.target > 1 ? `오늘 ${r.log[day] ?? 0}/${r.target}${r.unit}` : '오늘 아직 체크하지 않았습니다.' });
       }
     }
   }
-  if (!due.length) return json({ checked: evs?.length ?? 0, sent: 0 });
+  if (!due.length) return json({ checked: data?.length ?? 0, sent: 0 });
 
-  const userIds = [...new Set(due.map(d => d.ev.user_id))];
-  const { data: subs } = await admin.from('push_subscriptions').select('endpoint,user_id,p256dh,auth').in('user_id', userIds);
+  const { data: subs, error: subErr } = await admin.from('push_subscriptions').select('endpoint,user_id,p256dh,auth').in('user_id', [...new Set(due.map(x => x.user_id))]);
+  if (subErr) return json({ error: subErr.message }, 500);
   let sent = 0;
   const failures: string[] = [];
-  for (const d of due) {
+  for (const p of due) {
     // Claim the reminder first so overlapping runs can't both send it.
+    const fire_at = new Date(p.fireAt).toISOString();
     const { data: claimed, error: claimErr } = await admin.from('reminder_log')
-      .upsert({ event_id: d.ev.id, user_id: d.ev.user_id, minutes: d.minutes, fire_at: new Date(d.fireAt).toISOString() }, { onConflict: 'event_id,minutes,fire_at', ignoreDuplicates: true })
+      .upsert(p.ids.map(event_id => ({ event_id, user_id: p.user_id, minutes: 0, fire_at })), { onConflict: 'event_id,minutes,fire_at', ignoreDuplicates: true })
       .select('event_id');
     if (claimErr) { failures.push(claimErr.message); continue; }
     if (!claimed?.length) continue;
-    const mine = ((subs ?? []) as Sub[]).filter(s => s.user_id === d.ev.user_id);
-    if (!mine.length) continue;
-    const when = d.ev.start_time ? `${d.ev.start_time}${d.ev.end_time ? `–${d.ev.end_time}` : ''}` : '종일';
-    const r = await sendPush(admin, mine, {
-      title: `${label(d.minutes)} · ${d.ev.title}`,
-      body: [when, d.ev.location].filter(Boolean).join(' · '),
+    const mine = ((subs ?? []) as Sub[]).filter(s => s.user_id === p.user_id);
+    const res = await sendPush(admin, mine, {
+      title: p.title,
+      body: p.body || p.names.join(', '),
       url: './#home',
-      tag: `event-${d.ev.id}-${d.minutes}`,
+      tag: `routine-${p.ids[0]}-${p.fireAt}`,
     });
-    sent += r.sent; failures.push(...r.failures);
+    sent += res.sent; failures.push(...res.failures);
   }
-  return json({ checked: evs?.length ?? 0, due: due.length, sent, failures });
+  return json({ checked: data?.length ?? 0, due: due.length, sent, failures });
 });

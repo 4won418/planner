@@ -49,11 +49,8 @@ export async function sendPush(admin: SupabaseClient, subs: Sub[], payload: Reco
 
 // ---- Seoul calendar math: dates as UTC midnights, wall times in minutes ----
 export const DAY = 864e5;
-export const DOW = ['일', '월', '화', '수', '목', '금', '토'];
 export const parseDate = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10));
 export const fmtDate = (t: number) => new Date(t).toISOString().slice(0, 10);
 export const seoulToday = () => parseDate(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }));
-export const weekStart = (t: number) => t - ((new Date(t).getUTCDay() + 6) % 7) * DAY;
-export const md = (t: number) => { const d = new Date(t); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}(${DOW[d.getUTCDay()]})`; };
 // Epoch ms of a Seoul wall-clock moment.
 export const seoulInstant = (date: string, time: string) => parseDate(date) + (+time.slice(0, 2) * 60 + +time.slice(3, 5)) * 60000 - 9 * 3600000;
