@@ -75,12 +75,16 @@ export function earned(ledger) {
   });
   return sum;
 }
-export const balance = (g, ledger) => Math.max(0, earned(ledger) - g.owned.reduce((n, id) => n + itemOf(id).price, 0));
+export const spent = g => g.owned.reduce((n, id) => n + itemOf(id).price, 0);
+export const balance = (g, ledger) => Math.max(0, earned(ledger) - spent(g));
 
-const levelFrom = n => 15 * n * (n - 1); // coins earned in all to reach level n: 0, 30, 90, 180, 300 …
+// coins spent in all to reach level n: 0, 28, 84, 168, 280 … 1260; everything in the shop costs 1280
+const levelFrom = n => 14 * n * (n - 1);
+const TOP = HOUSES.at(-1).from; // shortcut: the last house is the last level, raise it when more items are sold
 export function levelOf(total) {
   let level = 1;
-  while (levelFrom(level + 1) <= total) level++;
+  while (level < TOP && levelFrom(level + 1) <= total) level++;
+  if (level === TOP) return { level, left: 0, rate: 1 };
   const from = levelFrom(level), to = levelFrom(level + 1);
   return { level, left: to - total, rate: (total - from) / (to - from) };
 }

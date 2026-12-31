@@ -1,7 +1,7 @@
 // node tools/check-rewards.mjs — coins, streak bonus, level and pace rules.
 import assert from 'node:assert';
 import { normRoutine, normGoal } from '../docs/js/model.js';
-import { ITEMS, gardenOf, normGarden, dayCoins, ledgerOf, earned, balance, levelOf, houseOf } from '../docs/js/rewards.js';
+import { ITEMS, gardenOf, normGarden, dayCoins, ledgerOf, earned, spent, balance, levelOf, houseOf } from '../docs/js/rewards.js';
 const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const pad = n => String(n).padStart(2, '0'), jan = n => `2027-01-${pad(n)}`;
 assert.deepEqual([[4, 4], [3, 4], [2, 4], [0, 4], [9, 10]].map(([met, total]) => dayCoins({ met, total })), [10, 5, 3, 0, 5]);
@@ -30,12 +30,13 @@ assert.equal(sum([], [goal(jan(4), jan(5))], jan(20)), 0);
 assert.equal(sum([], [goal(jan(4), jan(11))], jan(20)), 30);
 const won = normGarden('g', { ...G, ledger: { 'g:z': 30 } });
 assert.equal(sum([], [goal(jan(4), null)], jan(20), won), 0); assert.equal(sum([], [], jan(20), won), 30);
-// spending lowers the balance, not the level; items not owned cannot stay placed
+// spending lowers the balance and raises the level; items not owned cannot stay placed
 const bought = normGarden('g', { ...won, owned: ['flowers', 'nope'], placed: { yard: 'flowers', tree: 'tree', dog: 'sit' } });
-assert.equal(balance(bought, bought.ledger), 10);
+assert.equal(balance(bought, bought.ledger), 10); assert.equal(spent(won), 0); assert.equal(spent(bought), 20);
 assert.deepEqual(bought.placed, { yard: 'flowers', dog: 'sit' });
-assert.deepEqual([0, 29, 30, 90, 1350].map(n => levelOf(n).level), [1, 1, 2, 3, 10]);
-assert.deepEqual(levelOf(45), { level: 2, left: 45, rate: .25 });
+assert.deepEqual([0, 27, 28, 84, 1259, 9999].map(n => levelOf(n).level), [1, 1, 2, 3, 9, 10]);
+assert.deepEqual(levelOf(42), { level: 2, left: 42, rate: .25 });
+assert.deepEqual(levelOf(ITEMS.reduce((n, i) => n + i.price, 0)), { level: 10, left: 0, rate: 1 }); // buying everything reaches the last house
 // the garden name: trimmed, at most ten characters, empty when never set
 assert.deepEqual([undefined, null, ' 보리 ', '가나다라마바사아자차카'].map(name => normGarden('g', { name }).name), ['', '', '보리', '가나다라마바사아자차']);
 // the house changes at 2, 4, 6, 8 and 10 and stays after that

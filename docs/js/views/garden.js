@@ -2,7 +2,7 @@
 import { $, el, btn } from '../ui.js';
 import { today, ymd } from '../dates.js';
 import { dayRate, weeklyOn } from '../model.js';
-import { GROUPS, ITEMS, houseOf, lightOf, itemOf, owns, gardenOf, normGarden, ledgerOf, earned, balance, levelOf } from '../rewards.js';
+import { GROUPS, ITEMS, houseOf, lightOf, itemOf, owns, gardenOf, normGarden, ledgerOf, spent, balance, levelOf } from '../rewards.js';
 import { routines, goals, garden } from '../db.js';
 import { state } from '../store.js';
 import { barEl } from './care.js';
@@ -49,10 +49,10 @@ export const gardenName = () => userName() ? gardenOf(userName()) : '오늘도 �
 export const setName = name => garden.put(normGarden(rowId(), { ...current(), name }));
 
 export function gardenCard() {
-  const g = current(), ledger = ledgerNow(g), lv = levelOf(earned(ledger));
+  const g = current(), ledger = ledgerNow(g), lv = levelOf(spent(g));
   const card = sceneCard(g, balance(g, ledger), lv.level);
   const foot = el('div', 'g-foot'), d = el('div');
-  d.append(barEl(`${lv.rate * 100}%`), el('small', null, `다음 레벨까지 ${lv.left}코인`));
+  d.append(barEl(`${lv.rate * 100}%`), el('small', null, lv.left ? `${lv.left}코인 더 쓰면 다음 레벨` : '최고 레벨'));
   foot.append(d, btn('g-btn', '꾸미기', openGarden)); card.append(foot);
   return card;
 }
@@ -93,7 +93,7 @@ function openGarden() {
     act.dataset.k = 'act'; act.disabled = !item || (!has && (short > 0 || !state.synced));
     const foot = el('div', 'g-act'); foot.append(act);
     const head = el('h2', null, '꾸미기');
-    box.append(head, sceneCard(view, coins, levelOf(earned(ledgerNow(g))).level, item && !on ? pick : null), tabs, goods, foot);
+    box.append(head, sceneCard(view, coins, levelOf(spent(g)).level, item && !on ? pick : null), tabs, goods, foot);
     tabs.scrollLeft = scrollX; d.scrollTop = top;
     if (focus) { const f = box.querySelector(`[data-k="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
   };
