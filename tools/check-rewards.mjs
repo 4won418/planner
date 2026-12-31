@@ -1,7 +1,7 @@
 // node tools/check-rewards.mjs — coins, streak bonus, level and pace rules.
 import assert from 'node:assert';
 import { normRoutine, normGoal } from '../docs/js/model.js';
-import { ITEMS, normGarden, dayCoins, ledgerOf, earned, balance, levelOf } from '../docs/js/rewards.js';
+import { ITEMS, normGarden, dayCoins, ledgerOf, earned, balance, levelOf, houseOf } from '../docs/js/rewards.js';
 const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const pad = n => String(n).padStart(2, '0'), jan = n => `2027-01-${pad(n)}`;
 assert.deepEqual([[4, 4], [3, 4], [2, 4], [0, 4], [9, 10]].map(([met, total]) => dayCoins({ met, total })), [10, 5, 3, 0, 5]);
@@ -37,4 +37,6 @@ assert.deepEqual([0, 29, 30, 90, 1350].map(n => levelOf(n).level), [1, 1, 2, 3, 
 assert.deepEqual(levelOf(45), { level: 2, left: 45, rate: .25 });
 // the garden name: trimmed, at most ten characters, empty when never set
 assert.deepEqual([undefined, null, ' 보리 ', '가나다라마바사아자차카'].map(name => normGarden('g', { name }).name), ['', '', '보리', '가나다라마바사아자차']);
+// the house changes at 2, 4, 6, 8 and 10 and stays after that
+assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25].map(n => houseOf(n).id), ['soil', 'lawn', 'lawn', 'house4', 'house4', 'house6', 'house6', 'house8', 'house8', 'house10', 'house10']);
 console.log('ok');

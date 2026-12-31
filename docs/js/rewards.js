@@ -17,7 +17,14 @@ export const ITEMS = [
   { id: 'pond', group: 'yard', name: '연못', price: 350, z: 5, box: [24.433, 59.951, 24.535, 12.907] },
   { id: 'path', group: 'path', name: '돌길', price: 60, z: 3, box: [38.26, 55.019, 21.279, 23.14] },
 ];
-export const LIGHT = { id: 'light', name: '켜진 창문', z: 2, box: [54.883, 44.727, 6.445, 7.227] };
+const WINDOW = [54.883, 44.727, 6.445, 7.227];
+// The house grows with the level; win: where its lit window goes.
+const HOUSES = [
+  { from: 1, id: 'soil', win: WINDOW }, { from: 2, id: 'lawn', win: WINDOW }, { from: 4, id: 'house4', win: WINDOW },
+  { from: 6, id: 'house6', win: [54.86, 42.43, 7.22, 8.09] }, { from: 8, id: 'house8', win: [55.27, 44.78, 6.445, 7.227] }, { from: 10, id: 'house10', win: [55.27, 44.78, 6.445, 7.227] },
+];
+export const houseOf = level => HOUSES.findLast(h => h.from <= level);
+export const lightOf = level => ({ id: 'light', name: '켜진 창문', z: 2, box: houseOf(level).win });
 export const itemOf = id => ITEMS.find(i => i.id === id);
 export const owns = (g, id) => itemOf(id).price === 0 || g.owned.includes(id);
 

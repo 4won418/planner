@@ -1,9 +1,9 @@
 // App shell: network first so a new deploy shows up right away, cache as the offline fallback.
-const CACHE = 'wcp-v45';
+const CACHE = 'wcp-v46';
 const SHELL = ['./', 'index.html', 'styles.css', 'config.js', 'vendor/supabase.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/badge-96.png', 'icons/ic-gear.png',
   'js/main.js', 'js/store.js', 'js/db.js', 'js/model.js', 'js/dates.js', 'js/ui.js', 'js/weather.js', 'js/supplements.js', 'js/rewards.js', 'js/editors.js',
   'js/views/care.js', 'js/views/dashboard.js', 'js/views/calendar.js', 'js/views/settings.js', 'js/views/garden.js',
-  'garden/bench-thumb.webp', 'garden/bench.webp', 'garden/blossom-thumb.webp', 'garden/blossom.webp', 'garden/flowers-thumb.webp', 'garden/flowers.webp', 'garden/lawn.webp', 'garden/light.webp', 'garden/path-thumb.webp', 'garden/path.webp', 'garden/pond-thumb.webp', 'garden/pond.webp', 'garden/post-thumb.webp', 'garden/post.webp', 'garden/scarf-thumb.webp', 'garden/scarf.webp', 'garden/sit-thumb.webp', 'garden/sit.webp', 'garden/sleep-thumb.webp', 'garden/sleep.webp', 'garden/soil.webp', 'garden/tree-thumb.webp', 'garden/tree.webp'];
+  'garden/bench-thumb.webp', 'garden/bench.webp', 'garden/blossom-thumb.webp', 'garden/blossom.webp', 'garden/flowers-thumb.webp', 'garden/flowers.webp', 'garden/house4.webp', 'garden/house6.webp', 'garden/house8.webp', 'garden/house10.webp', 'garden/lawn.webp', 'garden/light.webp', 'garden/path-thumb.webp', 'garden/path.webp', 'garden/pond-thumb.webp', 'garden/pond.webp', 'garden/post-thumb.webp', 'garden/post.webp', 'garden/scarf-thumb.webp', 'garden/scarf.webp', 'garden/sit-thumb.webp', 'garden/sit.webp', 'garden/sleep-thumb.webp', 'garden/sleep.webp', 'garden/soil.webp', 'garden/tree-thumb.webp', 'garden/tree.webp'];
 const FONT_HOSTS = ['cdn.jsdelivr.net'];
 
 self.addEventListener('install', e => {

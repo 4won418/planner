@@ -2,7 +2,7 @@
 import { $, el, btn } from '../ui.js';
 import { today, ymd } from '../dates.js';
 import { dayRate, weeklyOn } from '../model.js';
-import { GROUPS, ITEMS, LIGHT, itemOf, owns, normGarden, ledgerOf, earned, balance, levelOf } from '../rewards.js';
+import { GROUPS, ITEMS, houseOf, lightOf, itemOf, owns, normGarden, ledgerOf, earned, balance, levelOf } from '../rewards.js';
 import { routines, goals, garden } from '../db.js';
 import { state } from '../store.js';
 import { barEl } from './care.js';
@@ -32,9 +32,9 @@ function layer(item, cls) {
 function sceneCard(g, coins, level, freshId) {
   const t = today(), day = dayRate(routines.all().filter(r => !weeklyOn(r, t)), t);
   const items = Object.values(g.placed).map(itemOf);
-  if (day.total && day.met === day.total) items.push(LIGHT);
+  if (day.total && day.met === day.total) items.push(lightOf(level));
   const card = el('div', 'garden'), scene = el('div', 'scene'), base = el('img', 'base');
-  base.src = `garden/${level > 1 ? 'lawn' : 'soil'}.webp`; base.alt = ''; base.decoding = 'sync';
+  base.src = `garden/${houseOf(level).id}.webp`; base.alt = ''; base.decoding = 'sync';
   scene.setAttribute('role', 'img');
   scene.setAttribute('aria-label', ['정원', ...items.map(i => i.name)].join(', '));
   scene.append(base, ...items.map(i => layer(i, i.id === freshId ? 'drop' : null)));
