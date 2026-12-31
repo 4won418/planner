@@ -203,13 +203,17 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
 .how ol { margin: 6px 0 0; padding-left: 18px; font-size: .82rem; display: grid; gap: 4px; }
 
 /* ---------- auth ---------- */
-.auth { min-height: 100dvh; display: grid; place-items: center; padding-top: calc(24px + env(safe-area-inset-top, 0px)); padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
-.auth-card { width: min(400px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; display: grid; gap: 14px; }
-.auth-card h1 { margin: 0; font-size: 1.35rem; }
-.auth-card > p { margin: 0; color: var(--muted); font-size: .9rem; }
-.auth-acts { display: flex; gap: 8px; flex-wrap: wrap; }
-.auth-acts .btn { flex: 1 1 140px; padding-block: 10px; }
-.auth-msg { font-size: .86rem; min-height: 1.3em; }
+.auth { min-height: 100dvh; width: min(420px, 100%); margin: 0 auto; display: flex; flex-direction: column; padding: calc(24px + env(safe-area-inset-top, 0px)) 28px calc(40px + env(safe-area-inset-bottom, 0px)); }
+.auth[hidden], .auth-acts[hidden] { display: none; }
+.auth-hero { flex: 1; display: grid; align-content: center; justify-items: center; gap: 30px; }
+.auth-hero svg { width: 58%; }  .auth-hero h1 { margin: 0; font-size: 1.75rem; font-weight: 700; letter-spacing: -.02em; }
+.auth-acts { display: grid; gap: 10px; }
+.auth-btn { border: 0; border-radius: 999px; min-height: 56px; background: #111; color: #fff; font: inherit; font-size: 1.05rem; font-weight: 600; }  .auth-btn.soft { background: var(--fill); color: var(--ink); }  .auth-btn:disabled { opacity: .55; }
+.auth-acts input { min-height: 56px; border: 0; border-radius: 18px; padding: 0 20px; background: var(--fill); color: var(--ink); font: inherit; font-size: 16px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.auth-back { border: 0; background: none; color: var(--muted); font: inherit; min-height: 44px; }
+.auth.typing svg { width: 32%; }  .auth.typing .auth-hero { gap: 16px; padding-bottom: 20px; }
+.auth-msg { font-size: .86rem; min-height: 1.3em; text-align: center; }
 .auth-msg.err { color: var(--late); }
 /* ---------- smaller screens ---------- */
 
@@ -354,9 +358,6 @@ input[type=date], input[type=time] { min-width: 0; max-width: 100%; box-sizing: 
 /* board: long hashtags must not widen the column */
 
 /* login card: logo + name, glass like the English app */
-.auth-card img { border-radius: 14px; }
-.auth-card h1 { font-size: 1.35rem; font-weight: 800; }
-.auth-card > p { line-height: 1.6; }
 
 /* check: short "done" moment before the row leaves */
 .check svg path { stroke-dasharray: 16; stroke-dashoffset: 0; }
@@ -427,7 +428,7 @@ a.btn { color: var(--accent); }
   .widget .row + .row::before { left: 35px; }
 
 /* cards */
-.widget, .auth-card, .banner, .empty, .hint, .wxd-hours { border: 0; border-radius: var(--r); background: var(--surface); }
+.widget, .banner, .empty, .hint, .wxd-hours { border: 0; border-radius: var(--r); background: var(--surface); }
 .widget { padding: 16px; border-radius: 18px; }
 .widget h3 { font-size: 1.1rem; font-weight: 700; }   .banner.warn { background: var(--late-soft); }
 
@@ -488,7 +489,6 @@ dialog { border: 0; border-radius: 22px; background: var(--bg); box-shadow: 0 20
 /* ---------- white page: what floats or sits on a shaded box turns white ---------- */
 .bottom-nav { background: var(--lift); }
 .widget .pill, .row .pill { background-color: rgba(20, 20, 24, .08); }
- .auth-card { background: var(--surface); }
 /* ---------- type and rows ---------- */
 body { font-size: 15px; }   ::selection { background: #cddafe; }
  .linkbtn { font-size: .93rem; }

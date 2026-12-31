@@ -95,13 +95,22 @@ const AUTH_ERRORS = [
   [/rate limit/i, '시도가 너무 많습니다. 잠시 후 다시 해 주세요.'],
 ];
 const authErr = e => { const m = (e && e.message) || ''; const hit = AUTH_ERRORS.find(([re]) => re.test(m)); return hit ? hit[1] : `로그인하지 못했습니다: ${m}`; };
+let authMode = 'login';
+function authStep(mode) { // null: back to the two buttons
+  $('#authStart').hidden = !!mode; $('#authForm').hidden = !mode; $('#auth').classList.toggle('typing', !!mode);
+  $('#authMsg').textContent = '';
+  if (!mode) { $(authMode === 'signup' ? '#authSignup' : '#authLogin').focus(); return; }
+  authMode = mode; $('#authGo').textContent = mode === 'signup' ? '가입하기' : '로그인';
+  $('#a-pw').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
+  $('#a-email').focus();
+}
 async function onAuth(mode) {
   const email = $('#a-email').value.trim(), password = $('#a-pw').value, msg = $('#authMsg');
   msg.className = 'auth-msg err';
   if (!email || !email.includes('@')) { msg.textContent = '이메일을 입력하세요.'; return; }
   if (password.length < 8) { msg.textContent = '비밀번호는 8자 이상이어야 합니다.'; return; }
   msg.className = 'auth-msg'; msg.textContent = mode === 'signup' ? '가입하는 중…' : '로그인하는 중…';
-  $('#authLogin').disabled = $('#authSignup').disabled = true;
+  $('#authGo').disabled = true;
   try {
     const res = mode === 'signup'
       ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } })
@@ -110,7 +119,7 @@ async function onAuth(mode) {
     else if (mode === 'signup' && !res.data.session) msg.textContent = '확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 여기서 로그인하세요.';
     else msg.textContent = '';
   } catch (e) { msg.className = 'auth-msg err'; msg.textContent = '서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.'; }
-  finally { $('#authLogin').disabled = $('#authSignup').disabled = false; }
+  finally { $('#authGo').disabled = false; }
 }
 const showAuth = () => { $('#main').hidden = true; $('#auth').hidden = false; };
 const showMain = () => { $('#auth').hidden = true; $('#main').hidden = false; };
@@ -125,8 +134,10 @@ function wire() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').open) closeMenu(); });
   matchMedia('(min-width: 900px)').addEventListener('change', closeMenu);
   $('#sideNewGoal').addEventListener('click', () => openGoal(null));
-  $('#authForm').addEventListener('submit', e => { e.preventDefault(); onAuth('login'); });
-  $('#authSignup').addEventListener('click', () => onAuth('signup'));
+  $('#authForm').addEventListener('submit', e => { e.preventDefault(); onAuth(authMode); });
+  $('#authLogin').addEventListener('click', () => authStep('login'));
+  $('#authSignup').addEventListener('click', () => authStep('signup'));
+  $('#authBack').addEventListener('click', () => authStep(null));
   wireCalendar();
   onChange(() => { saveCoins(); render(); });
   window.addEventListener('planner:render', render);

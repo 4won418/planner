@@ -20,22 +20,22 @@
 <body>
 
 <section class="auth" id="auth" hidden>
-  <form class="auth-card" id="authForm" novalidate>
-    <img src="icons/icon-192.png" alt="" width="56" height="56">
+  <div class="auth-hero">
+    <svg viewBox="54 90 404 344" aria-hidden="true"><path d="M86 370h100a28 28 0 0 1 0 56h-100z" fill="#dfe1e6"/><circle cx="86" cy="398" r="28" fill="#2f8cff"/><path d="M206 234h100a28 28 0 0 1 0 56h-100z" fill="#dfe1e6"/><circle cx="206" cy="262" r="28" fill="#e50914"/><path d="M326 98h100a28 28 0 0 1 0 56h-100z" fill="#dfe1e6"/><circle cx="326" cy="126" r="28" fill="#d97757"/><circle cx="128" cy="332" r="29" fill="#fee500"/></svg>
     <h1>오늘도 한칸</h1>
-    <div class="field">
-      <label for="a-email">이메일</label>
-      <input type="email" id="a-email" autocomplete="username" required>
-    </div>
-    <div class="field">
-      <label for="a-pw">비밀번호</label>
-      <input type="password" id="a-pw" autocomplete="current-password" minlength="8" required>
-    </div>
+  </div>
+  <div class="auth-acts" id="authStart">
+    <button type="button" class="auth-btn" id="authLogin">이메일로 로그인</button>
+    <button type="button" class="auth-btn soft" id="authSignup">처음이에요 · 가입</button>
+  </div>
+  <form class="auth-acts" id="authForm" novalidate hidden>
+    <label class="sr" for="a-email">이메일</label>
+    <input type="email" id="a-email" placeholder="이메일" autocomplete="username" required>
+    <label class="sr" for="a-pw">비밀번호</label>
+    <input type="password" id="a-pw" placeholder="비밀번호" autocomplete="current-password" minlength="8" required>
     <div class="auth-msg" id="authMsg" role="status"></div>
-    <div class="auth-acts">
-      <button type="submit" class="btn primary" id="authLogin">로그인</button>
-      <button type="button" class="btn" id="authSignup">처음이에요 · 가입</button>
-    </div>
+    <button type="submit" class="auth-btn" id="authGo">로그인</button>
+    <button type="button" class="auth-back" id="authBack">뒤로</button>
   </form>
 </section>
 
