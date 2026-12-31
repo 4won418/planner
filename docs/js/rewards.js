@@ -3,10 +3,10 @@
 import { okDate, ymd, today, parse, addDays, weekStart, weekEnd } from './dates.js';
 import { dayRate, weeklyOn, weekCount } from './model.js';
 
-// What can be grown. In the garden things of one place take turns (place, else the group); in the aquarium everything bought can be in at once.
+// What can be grown. In the garden things of one place take turns (place, else the group); in the aquarium everything can be in at once but its moods.
 export const WORLDS = {
   garden: { name: '정원', step: 14, first: {}, groups: [['tree', '나무'], ['side', '왼쪽 자리'], ['yard', '앞마당'], ['corner', '오른쪽 자리'], ['deco', '장식'], ['mood', '분위기']], words: { put: '정원에 놓기', buy: '사서 놓기', on: '놓음', off: '치우기' } },
-  tank: { name: '어항', step: 14, first: { nemo: 'nemo' }, groups: [['fish', '물고기'], ['friend', '바다 친구'], ['weed', '해초'], ['floor', '바닥'], ['octopus', '문어']], words: { put: '어항에 넣기', buy: '사서 넣기', on: '넣음', off: '빼기' } },
+  tank: { name: '어항', step: 14, first: { nemo: 'nemo' }, groups: [['fish', '물고기'], ['friend', '바다 친구'], ['weed', '해초'], ['floor', '바닥'], ['octopus', '문어'], ['light', '분위기']], words: { put: '어항에 넣기', buy: '사서 넣기', on: '넣음', off: '빼기' } },
 };
 // box: left, top, width, height in % of the scene; z: what stands in front, the dog is 4; without a box it changes the whole scene
 export const ITEMS = [
@@ -28,10 +28,10 @@ export const ITEMS = [
   { id: 'lamp', group: 'deco', place: 'lamp', name: '가로등', price: 80, z: 3, box: [39.5, 47.2, 4.9, 15.8] },
   { id: 'balloon', group: 'deco', place: 'balloon', name: '열기구', price: 200, z: 1, box: [28.5, 17.4, 8, 13.6] },
   { id: 'red', group: 'mood', place: 'roof', name: '빨간 지붕', price: 250 },
-  { id: 'sunset', group: 'mood', place: 'sky', name: '노을', price: 300 },
+  { id: 'sunset', group: 'mood', place: 'sky', sky: 'sunset', name: '노을', price: 300 },
   { id: 'autumn', group: 'mood', place: 'season', name: '가을', price: 400 },
   { id: 'snow', group: 'mood', place: 'season', name: '눈 오는 날', price: 400 },
-  { id: 'night', group: 'mood', place: 'sky', name: '밤', price: 500 },
+  { id: 'night', group: 'mood', place: 'sky', sky: 'night', name: '밤', price: 500 },
   { id: 'nemo', group: 'fish', name: '흰동가리', price: 0, z: 7, box: [43.98, 49.43, 13.86, 10.23] },
   { id: 'tang', group: 'fish', name: '블루탱', price: 150, z: 6, box: [15.91, 40.23, 12.73, 8.3] },
   { id: 'puffer', group: 'fish', name: '복어', price: 200, z: 6, box: [71.36, 36.82, 11.82, 10.11] },
@@ -42,9 +42,15 @@ export const ITEMS = [
   { id: 'starfish', group: 'floor', name: '불가사리와 조개', price: 20, z: 8, box: [57.16, 65.34, 14.77, 9.09] },
   { id: 'seahorse', group: 'floor', name: '해마', price: 350, z: 6, box: [66.36, 49.89, 7.84, 12.73] },
   { id: 'octopus', group: 'octopus', name: '문어', price: 60, z: 7, box: [30.57, 60.23, 12.95, 12.84] },
+  { id: 'pinksand', group: 'light', place: 'sand', name: '분홍 모래', price: 200 },
+  { id: 'aqua', group: 'light', place: 'water', name: '맑은 청록', price: 250 },
+  { id: 'deep', group: 'light', place: 'water', name: '깊은 바다', price: 250 },
+  { id: 'violet', group: 'light', place: 'water', name: '보랏빛 물', price: 250 },
+  { id: 'dusk', group: 'light', place: 'sky', sky: 'sunset', name: '노을', price: 300 },
+  { id: 'moon', group: 'light', place: 'sky', sky: 'night', name: '밤', price: 500 },
 ];
 const inWorld = (w, i) => WORLDS[w].groups.some(([k]) => k === i.group);
-export const placeOf = i => inWorld('tank', i) ? i.id : i.place || i.group;
+export const placeOf = i => i.place || (inWorld('tank', i) ? i.id : i.group);
 const WINDOW = [54.883, 44.727, 6.445, 7.227];
 // The house and the reef grow with the level; win: where the lit window goes, garden and tank: what is new there.
 const HOUSES = [
@@ -60,7 +66,7 @@ const lightOf = (w, level) => w === 'tank' ? { id: 'bubbles', name: '공기 방�
 // layers: pictures over the base; at night the windows are lit too
 export const sceneOf = (w, level, placed, done) => ({
   base: baseOf(w, level), items: [...Object.values(placed).map(itemOf), ...(done || placed.sky === 'night' ? [lightOf(w, level)] : [])],
-  layers: [placed.season, placed.roof].filter(Boolean).map(k => `${k}-${level < 2 ? 'lawn' : houseOf(level).id}`),
+  layers: w === 'tank' ? [placed.sand, placed.water].filter(Boolean) : [placed.season, placed.roof].filter(Boolean).map(k => `${k}-${level < 2 ? 'lawn' : houseOf(level).id}`),
 });
 export const itemOf = id => ITEMS.find(i => i.id === id);
 export const owns = (g, id) => itemOf(id).price === 0 || g.owned.includes(id);
@@ -121,7 +127,7 @@ export function earned(ledger) {
 export const spent = bag => bag.owned.reduce((n, id) => n + itemOf(id).price, 0);
 export const balance = (g, ledger) => Math.max(0, earned(ledger) - spent(g) - spent(g.tank)); // one purse for both
 
-// coins spent to reach level n: 0, 28, 84, 168, 280 … 1260 of 4070 in the garden shop and 1280 in the aquarium
+// coins spent to reach level n: 0, 28, 84, 168, 280 … 1260 of 4070 in the garden shop and 3030 in the aquarium
 const levelFrom = (w, n) => WORLDS[w].step * n * (n - 1);
 const TOP = HOUSES.at(-1).from; // shortcut: the last house is the last level, raise it when more items are sold
 export function levelOf(w, total) {

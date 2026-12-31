@@ -63,7 +63,10 @@ assert.deepEqual([all.length, spots.size], [22, 13]);
 const rich = normGarden('g', { owned, placed: { tree: 'tree', blossom: 'blossom', lamp: 'lamp', yard: 'pond', side: 'flowers', season: 'snow', sky: 'night', roof: 'red' } });
 assert.deepEqual(rich.placed, { tree: 'tree', blossom: 'blossom', lamp: 'lamp', yard: 'pond', season: 'snow', sky: 'night', roof: 'red' });
 const look = sceneOf('garden', 7, rich.placed, false); assert.deepEqual(look.layers, ['snow-house6', 'red-house6']); assert.equal(look.items.at(-1).id, 'light');
-const files = new Set(readdirSync(new URL('../docs/garden/', import.meta.url))), need = [...ITEMS.filter(i => i.price).map(i => i.id + '-thumb'), ...ITEMS.filter(i => i.box).map(i => i.id), 'stars', 'tree-autumn', 'tree-snow'];
+// the aquarium: one water, one sand and one light at a time, over any reef
+const sea = normGarden('g', { tank: { on: true, owned: ['aqua', 'violet', 'pinksand', 'moon', 'night'], placed: { nemo: 'nemo', water: 'violet', sand: 'pinksand', sky: 'moon', aqua: 'aqua' } } }).tank;
+assert.deepEqual(sea.placed, { nemo: 'nemo', water: 'violet', sand: 'pinksand', sky: 'moon' }); assert.deepEqual(sceneOf('tank', 5, sea.placed, false).layers, ['pinksand', 'violet']); assert.equal(sceneOf('tank', 5, sea.placed, false).items.length, 4);
+const files = new Set(readdirSync(new URL('../docs/garden/', import.meta.url))), need = [...ITEMS.filter(i => i.price).map(i => i.id + '-thumb'), ...ITEMS.filter(i => i.box).map(i => i.id), 'stars', 'stars-tank', 'pinksand', 'aqua', 'deep', 'violet', 'tree-autumn', 'tree-snow'];
 for (let n = 1; n <= 10; n++) for (const season of ['autumn', 'snow']) need.push(...sceneOf('garden', n, { season, roof: 'red' }).layers);
 assert.deepEqual(need.filter(n => !files.has(n + '.webp')), []);
 const sw = readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8'); assert.deepEqual([...files].filter(f => !sw.includes(`'garden/${f}'`)), []);

@@ -39,13 +39,14 @@ function layer(item, cls, season) {
   return i;
 }
 const full = (cls, src) => { const i = el('img', cls); i.src = `garden/${src}.webp`; i.alt = ''; i.decoding = 'sync'; return i; };
-// Sunset or night over the whole card; at night stars, and a glow at the windows and the lamp.
-function skyOf(sky, level, lamp) {
+// Sunset or night over the whole card; at night stars, and a glow at the windows and the lamp or in the water.
+function skyOf(w, id, level, lamp) {
+  const { sky } = itemOf(id);
   const out = [el('div', 'sky ' + sky)];
   if (sky !== 'night') return out;
-  const { win, attic } = houseOf(level), glow = el('div', 'glow');
-  glow.style.background = [[win[0] + win[2] / 2, win[1] + win[3] / 2, 9], ...(attic ? [[...attic, 9]] : []), ...(lamp ? [[42, 49, 15]] : [])].map(([x, y, r]) => `radial-gradient(circle at ${x}% ${y}%, rgba(255, 205, 110, .8), transparent ${r}%)`).join(', ');
-  const lights = el('div', 'scene big lights'); lights.append(full('base', 'stars'), glow);
+  const { win, attic } = houseOf(level), glow = el('div', 'glow'), tank = w === 'tank';
+  glow.style.background = tank ? 'radial-gradient(circle at 50% 46%, rgba(120, 215, 255, .34), transparent 38%)' : [[win[0] + win[2] / 2, win[1] + win[3] / 2, 9], ...(attic ? [[...attic, 9]] : []), ...(lamp ? [[42, 49, 15]] : [])].map(([x, y, r]) => `radial-gradient(circle at ${x}% ${y}%, rgba(255, 205, 110, .8), transparent ${r}%)`).join(', ');
+  const lights = el('div', tank ? 'scene lights' : 'scene big lights'); lights.append(full('base', tank ? 'stars-tank' : 'stars'), glow);
   return [...out, lights];
 }
 function sceneCard(w, placed, coins, level, freshId) {
@@ -54,11 +55,11 @@ function sceneCard(w, placed, coins, level, freshId) {
   const card = el('div', 'garden'), scene = el('div', w === 'garden' ? 'scene big' : 'scene'), base = full('base', pic);
   scene.setAttribute('role', 'img');
   scene.setAttribute('aria-label', [WORLDS[w].name, ...(w === 'garden' ? ['강아지'] : []), ...items.map(i => i.name)].join(', '));
-  scene.append(base, ...layers.map(k => full('base', k)), ...items.filter(i => i.box).map(i => layer(i, i.id === freshId ? 'drop' : null, placed.season)));
+  scene.append(base, ...layers.map(k => full(w === 'tank' ? 'base tint' : 'base', k)), ...items.filter(i => i.box).map(i => layer(i, i.id === freshId ? 'drop' : null, placed.season)));
   if (w === 'garden') scene.append(dogEl(placed.side));
   const lv = el('div', 'g-chip g-lv'); lv.append(el('b', null, `Lv.${level}`));
   const c = el('div', 'g-chip g-coin'); c.append(el('i', 'coin'), String(coins)); c.setAttribute('aria-label', `코인 ${coins}`); c.setAttribute('role', 'img');
-  card.append(scene, ...(placed.sky ? skyOf(placed.sky, level, placed.lamp) : []), lv, c);
+  card.append(scene, ...(placed.sky ? skyOf(w, placed.sky, level, placed.lamp) : []), lv, c);
   return card;
 }
 
