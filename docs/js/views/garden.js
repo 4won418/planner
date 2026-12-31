@@ -2,7 +2,7 @@
 import { $, el, btn } from '../ui.js';
 import { today, ymd } from '../dates.js';
 import { dayRate, weeklyOn } from '../model.js';
-import { WORLDS, ITEMS, sceneOf, itemOf, placeOf, owns, gardenOf, worldOf, bagOf, normGarden, ledgerOf, spent, balance, levelOf } from '../rewards.js';
+import { WORLDS, ITEMS, sceneOf, itemOf, placeOf, owns, gardenOf, worldOf, bagOf, normGarden, ledgerOf, spent, balance, levelOf, grownOf } from '../rewards.js';
 import { routines, goals, garden } from '../db.js';
 import { state } from '../store.js';
 import { barEl } from './care.js';
@@ -54,10 +54,27 @@ function sceneCard(w, placed, coins, level, freshId) {
 }
 
 export const userName = () => current().name;
-export const gardenName = () => userName() ? gardenOf(userName(), worldOf(current())) : '오늘도 한칸';
+export const gardenName = (w = worldOf(current())) => userName() ? gardenOf(userName(), w) : '오늘도 한칸';
 
 export const showsTank = () => current().tank.on;
 export const setName = (name, on = showsTank()) => garden.put(normGarden(rowId(), { ...current(), name, tank: { ...current().tank, on } }));
+
+// The name at the top opens this: switch between garden and aquarium.
+export function worldMenu(from) {
+  const d = el('dialog', 'world-menu'), at = from.getBoundingClientRect(), now = worldOf(current()), wide = 264;
+  d.setAttribute('aria-label', '정원과 어항 바꾸기');
+  Object.assign(d.style, { top: `${at.bottom + 8}px`, left: `${Math.max(12, Math.min(innerWidth - wide - 12, at.left + at.width / 2 - wide / 2))}px` }); d.style.setProperty('width', `${wide}px`, 'important');
+  Object.keys(WORLDS).forEach(w => {
+    const b = btn('w-row', '', () => { d.close(); if (w !== now) setName(userName(), w === 'tank'); }), i = el('img');
+    i.src = `garden/pick-${w}.webp`; i.alt = ''; b.append(i, el('span', null, userName() ? gardenName(w) : WORLDS[w].name));
+    b.setAttribute('aria-pressed', String(w === now)); b.disabled = !state.synced; d.append(b); // old data could undo a purchase made on another device
+  });
+  if (!state.synced) d.append(el('p', null, '인터넷에 연결되면 바꿀 수 있습니다.'));
+  d.onclick = e => { if (e.target === d) d.close(); };
+  d.onclose = () => d.remove();
+  document.body.append(d); d.showModal();
+  d.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+}
 
 export function gardenCard() {
   const g = current(), ledger = ledgerNow(g), bag = bagOf(g), lv = levelOf(worldOf(g), spent(bag));
@@ -66,6 +83,38 @@ export function gardenCard() {
   d.append(barEl(`${lv.rate * 100}%`), el('small', null, lv.left ? `${lv.left}코인 더 쓰면 다음 레벨` : '최고 레벨'));
   foot.append(d, btn('g-btn', '꾸미기', openGarden)); card.append(foot);
   return card;
+}
+
+// Level up: the old scene turns into the new one while two bursts of confetti go off.
+const TURN = 900, PAPER = ['#3273e7', '#f5bd42', '#e03a2e', '#479e4d'];
+function burst(box, x, y, delay) {
+  for (let i = 0; i < 26; i++) {
+    const p = el('i'), a = Math.PI * (1.08 + .84 * Math.random()), far = 110 + 190 * Math.random(), dx = Math.cos(a) * far, dy = Math.sin(a) * far, spin = 720 * (Math.random() - .5);
+    Object.assign(p.style, { left: x, top: y, background: PAPER[i % PAPER.length], borderRadius: i % 3 ? '2px' : '50%' });
+    p.animate([
+      { transform: 'scale(.3)', opacity: 1, easing: 'cubic-bezier(.1, .8, .3, 1)' },
+      { transform: `translate(${dx}px, ${dy}px) rotate(${spin}deg)`, opacity: 1, offset: .35, easing: 'cubic-bezier(.4, 0, .9, .6)' },
+      { transform: `translate(${dx * 1.25}px, ${dy + 420}px) rotate(${spin * 2.5}deg)`, opacity: 0 },
+    ], { duration: 1900 + 700 * Math.random(), delay }).onfinish = () => p.remove();
+    box.append(p);
+  }
+}
+function celebrate(w, from, to, before, after, item) {
+  const d = el('dialog', 'lvup'), card = el('div', 'lv-card'), pic = el('div', 'lv-pic'), now = sceneCard(w, after, 0, to, item.id);
+  const title = el('h2', null, '축하합니다!'), step = el('p', 'lv-step'), list = el('div', 'lv-new');
+  title.id = 'lvTitle'; d.setAttribute('aria-labelledby', title.id);
+  step.append(el('span', null, `Lv.${from}`), el('i', null, '›'), el('b', null, `Lv.${to}`));
+  const grown = grownOf(w, from, to);
+  if (grown.length) list.append(el('small', null, '새로 생겼어요'), ...grown.map(n => el('span', null, n)));
+  pic.append(now); card.append(title, step, pic, list, btn('g-btn', '확인', () => d.close())); d.append(card);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const old = sceneCard(w, before, 0, from), paper = el('div', 'lv-paper');
+    old.classList.add('old'); old.setAttribute('aria-hidden', 'true'); pic.append(old); d.append(paper);
+    old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, delay: TURN, fill: 'forwards' }).onfinish = () => old.remove();
+    burst(paper, '28%', '46%', TURN); burst(paper, '72%', '40%', TURN + 380);
+  }
+  d.onclose = () => d.remove();
+  document.body.append(d); d.showModal();
 }
 
 function openGarden() {
@@ -101,8 +150,10 @@ function openGarden() {
       const placed = { ...bag.placed }, k = placeOf(item);
       if (on) { delete placed[k]; pick = null; } else placed[k] = pick;
       const next = { owned: has || on ? bag.owned : [...bag.owned, item.id], placed };
+      const from = levelOf(w, spent(bag)).level, to = levelOf(w, spent(next)).level;
       garden.put(normGarden(g.id, { ...g, ...(w === 'tank' ? { tank: { ...g.tank, ...next } } : next) }));
       paint();
+      if (to > from) celebrate(w, from, to, bag.placed, placed, item);
     });
     act.dataset.k = 'act'; act.disabled = !item || (!has && (short > 0 || !state.synced));
     const foot = el('div', 'g-act'); foot.append(act);

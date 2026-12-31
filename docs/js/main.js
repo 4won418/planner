@@ -3,7 +3,7 @@ import { CLOUD, sb, state, config, onChange, startLocal, startSession, stopSessi
 import { renderDashboard } from './views/dashboard.js';
 import { renderCalendar, wireCalendar } from './views/calendar.js';
 import { openAdd, openGoal, openGoals, goalPct } from './views/care.js';
-import { saveCoins, gardenName, userName, setName } from './views/garden.js';
+import { saveCoins, gardenName, userName, setName, worldMenu } from './views/garden.js';
 import { openSettings } from './views/settings.js';
 
 const VIEWS = ['home', 'calendar'];
@@ -198,6 +198,7 @@ function wire() {
   document.addEventListener('click', e => { if (menuOpen() && !e.target.closest('.side, dialog')) closeMenu(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').open) closeMenu(); });
   matchMedia('(min-width: 900px)').addEventListener('change', closeMenu);
+  $$('.js-world').forEach(b => b.addEventListener('click', () => worldMenu(b)));
   $('#sideNewGoal').addEventListener('click', () => openGoal(null));
   $('#authForm').addEventListener('submit', e => { e.preventDefault(); onAuth(authMode); });
   $('#authGoogle').addEventListener('click', onGoogle);

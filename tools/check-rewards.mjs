@@ -2,7 +2,7 @@
 import assert from 'node:assert';
 import { normRoutine, normGoal } from '../docs/js/model.js';
 import { POSES, timeline } from '../docs/js/dog.js';
-import { ITEMS, WORLDS, bagOf, sceneOf, gardenOf, normGarden, dayCoins, ledgerOf, earned, spent, balance, levelOf, houseOf } from '../docs/js/rewards.js';
+import { ITEMS, WORLDS, bagOf, sceneOf, gardenOf, normGarden, dayCoins, ledgerOf, earned, spent, balance, levelOf, houseOf, grownOf } from '../docs/js/rewards.js';
 const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const pad = n => String(n).padStart(2, '0'), jan = n => `2027-01-${pad(n)}`;
 assert.deepEqual([[4, 4], [3, 4], [2, 4], [0, 4], [9, 10]].map(([met, total]) => dayCoins({ met, total })), [10, 5, 3, 0, 5]);
@@ -54,4 +54,7 @@ assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25].map(n => houseOf(n).id), ['
 // the dog: ends where it starts, every moment has one pose that is drawn, offsets only go up
 const { ms, move, show } = timeline();
 assert.equal(move.at(-1).transform, move[0].transform); assert.ok(ms > 30000 && show.every(([o, p], i) => POSES.includes(p) && (!i || o > show[i - 1][0]) && o < 1)); assert.deepEqual(new Set(show.map(s => s[1])).size, POSES.length);
+// level up: even levels change the picture and say what is new
+for (const w of Object.keys(WORLDS)) for (let n = 1; n < 10; n++) assert.equal(!!grownOf(w, n, n + 1).length, sceneOf(w, n, {}).base !== sceneOf(w, n + 1, {}).base);
+assert.deepEqual([grownOf('garden', 1, 5), grownOf('garden', 3, 6), grownOf('garden', 7, 10), grownOf('tank', 1, 5)], [['잔디밭', '파란 차양'], ['다락방'], ['발코니', '파란 지붕 탑'], ['바위']]);
 console.log('ok');

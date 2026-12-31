@@ -31,12 +31,14 @@ export const ITEMS = [
 const inWorld = (w, i) => WORLDS[w].groups.some(([k]) => k === i.group);
 export const placeOf = i => inWorld('tank', i) ? i.id : i.group;
 const WINDOW = [54.883, 44.727, 6.445, 7.227];
-// The house grows with the level; win: where its lit window goes.
+// The house and the reef grow with the level; win: where the lit window goes, garden and tank: what is new there.
 const HOUSES = [
-  { from: 1, id: 'soil', win: WINDOW }, { from: 2, id: 'lawn', win: WINDOW }, { from: 4, id: 'house4', win: WINDOW },
-  { from: 6, id: 'house6', win: [54.86, 42.43, 7.22, 8.09] }, { from: 8, id: 'house8', win: [55.27, 44.78, 6.445, 7.227] }, { from: 10, id: 'house10', win: [55.27, 44.78, 6.445, 7.227] },
+  { from: 1, id: 'soil', win: WINDOW }, { from: 2, id: 'lawn', win: WINDOW, stays: true, garden: '잔디밭', tank: '물풀' }, { from: 4, id: 'house4', win: WINDOW, garden: '파란 차양', tank: '바위' },
+  { from: 6, id: 'house6', win: [54.86, 42.43, 7.22, 8.09], garden: '다락방', tank: '바위 문' }, { from: 8, id: 'house8', win: [55.27, 44.78, 6.445, 7.227], stays: true, garden: '발코니', tank: '산호 문' }, { from: 10, id: 'house10', win: [55.27, 44.78, 6.445, 7.227], garden: '파란 지붕 탑', tank: '알록달록 산호 문' },
 ];
 export const houseOf = level => HOUSES.findLast(h => h.from <= level);
+// what a level up added and still shows; one purchase can pass several levels
+export const grownOf = (w, from, to) => HOUSES.filter(h => h.from > from && h.from <= to && (h === houseOf(to) || (h.stays && w === 'garden'))).map(h => h[w]);
 const baseOf = (w, level) => w === 'tank' ? 'tank' + houseOf(level).from : houseOf(level).id; // the reef grows at the same levels
 // shown on a day with everything done
 const lightOf = (w, level) => w === 'tank' ? { id: 'bubbles', name: '공기 방울', z: 8, box: [42.39, 26.7, 9.55, 19.89] } : { id: 'light', name: '켜진 창문', z: 2, box: houseOf(level).win };
