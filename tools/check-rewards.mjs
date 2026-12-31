@@ -1,10 +1,11 @@
 // node tools/check-rewards.mjs — coins, streak bonus, level and pace rules.
 import assert from 'node:assert';
 import { normRoutine, normGoal } from '../docs/js/model.js';
-import { ITEMS, normGarden, dayCoins, ledgerOf, earned, balance, levelOf, houseOf } from '../docs/js/rewards.js';
+import { ITEMS, gardenOf, normGarden, dayCoins, ledgerOf, earned, balance, levelOf, houseOf } from '../docs/js/rewards.js';
 const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const pad = n => String(n).padStart(2, '0'), jan = n => `2027-01-${pad(n)}`;
 assert.deepEqual([[4, 4], [3, 4], [2, 4], [0, 4], [9, 10]].map(([met, total]) => dayCoins({ met, total })), [10, 5, 3, 0, 5]);
+assert.deepEqual(['사원', '보리', '민준', '별', '4WON', '준'.normalize('NFD')].map(gardenOf), ['사원이네 정원', '보리네 정원', '민준이네 정원', '별이네 정원', '4WON네 정원', `${'준'.normalize('NFD')}이네 정원`]);
 const G = normGarden('g', { started: jan(4) }); // a Monday
 const four = done => ['a', 'b', 'c', 'd'].map((id, i) => normRoutine(id, { created: jan(4), log: Object.fromEntries(Object.entries(done).filter(([, n]) => i < n).map(([k]) => [k, 1])) }));
 const sum = (rs, gs, now, g = G) => earned(ledgerOf(g, rs, gs, D(now)));

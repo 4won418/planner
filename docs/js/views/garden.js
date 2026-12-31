@@ -2,7 +2,7 @@
 import { $, el, btn } from '../ui.js';
 import { today, ymd } from '../dates.js';
 import { dayRate, weeklyOn } from '../model.js';
-import { GROUPS, ITEMS, houseOf, lightOf, itemOf, owns, normGarden, ledgerOf, earned, balance, levelOf } from '../rewards.js';
+import { GROUPS, ITEMS, houseOf, lightOf, itemOf, owns, gardenOf, normGarden, ledgerOf, earned, balance, levelOf } from '../rewards.js';
 import { routines, goals, garden } from '../db.js';
 import { state } from '../store.js';
 import { barEl } from './care.js';
@@ -44,7 +44,7 @@ function sceneCard(g, coins, level, freshId) {
 }
 
 export const userName = () => current().name;
-export const gardenName = () => userName() ? `${userName()}네 정원` : '오늘도 한칸';
+export const gardenName = () => userName() ? gardenOf(userName()) : '오늘도 한칸';
 
 export const setName = name => garden.put(normGarden(rowId(), { ...current(), name }));
 

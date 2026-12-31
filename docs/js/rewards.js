@@ -31,6 +31,8 @@ export const owns = (g, id) => itemOf(id).price === 0 || g.owned.includes(id);
 const FULL = 10, PART_MAX = 5, WEEK = 10, STREAK = 10, GOAL = 30, GOAL_DAYS = 7;
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 // shortcut: one row per person, last write wins; two devices buying offline at once keep one purchase.
+// 보리네, 사원이네: a last Hangul letter with a final consonant takes 이네.
+export const gardenOf = name => { const c = name.normalize('NFC').charCodeAt(name.normalize('NFC').length - 1) - 0xAC00; return `${name}${c >= 0 && c < 11172 && c % 28 ? '이네' : '네'} 정원`; };
 export function normGarden(id, d = {}) {
   const owned = [...new Set((Array.isArray(d.owned) ? d.owned : []).filter(x => itemOf(x)))];
   const placed = Object.fromEntries(Object.entries(obj(d.placed || { dog: 'sit' })).filter(([k, x]) => itemOf(x) && itemOf(x).group === k && owns({ owned }, x)));
