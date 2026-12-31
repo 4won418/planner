@@ -96,9 +96,14 @@ const AUTH_ERRORS = [
 ];
 const authErr = e => { const m = (e && e.message) || ''; const hit = AUTH_ERRORS.find(([re]) => re.test(m)); return hit ? hit[1] : `로그인하지 못했습니다: ${m}`; };
 let authMode = 'login';
+function placeGoogle(mode) { // one button, on the first screen or in the sign-up form
+  const b = $('#authGoogle'), up = mode === 'signup';
+  b.lastChild.textContent = up ? '구글로 가입하기' : '구글로 계속하기';
+  if (up) $('#authBack').before(b); else $('#startMsg').after(b);
+}
 function authStep(mode) { // null: back to the two buttons
   $('#authStart').hidden = !!mode; $('#authForm').hidden = !mode; $('#auth').classList.toggle('typing', !!mode);
-  $('#authMsg').textContent = '';
+  $('#authMsg').textContent = ''; placeGoogle(mode);
   if (!mode) { $(authMode === 'signup' ? '#authSignup' : '#authLogin').focus(); return; }
   authMode = mode; $('#authGo').textContent = mode === 'signup' ? '가입하기' : '로그인';
   $('#a-pw').autocomplete = mode === 'signup' ? 'new-password' : 'current-password';
@@ -122,9 +127,9 @@ async function onAuth(mode) {
   finally { $('#authGo').disabled = false; }
 }
 async function onGoogle() { // leaves for Google and comes back to this address signed in
-  $('#startMsg').textContent = '';
+  const msg = $('#authForm').hidden ? $('#startMsg') : $('#authMsg'); msg.className = 'auth-msg err'; msg.textContent = '';
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
-  if (error) $('#startMsg').textContent = authErr(error);
+  if (error) msg.textContent = authErr(error);
 }
 // The login screen also covers the home screen: two hops while the app opens, and the question for the user's name.
 // gate() decides when it may go: there must be a name, and it is asked only after a sync, so an existing one is never overwritten.
@@ -162,7 +167,7 @@ function openHome() {
 function clearCover() { // back to the plain first login screen
   opening?.cancel(); opening = null; renaming = false;
   cover().remove('cover', 'splash', 'naming', 'picking', 'typing'); $('#authMsg').textContent = '';
-  $('#authStart').hidden = false; $('#authForm').hidden = true;
+  $('#authStart').hidden = false; $('#authForm').hidden = true; placeGoogle(null);
   $('#main').inert = false;
 }
 const showAuth = () => { clearCover(); $('#main').hidden = true; $('#auth').hidden = false; };

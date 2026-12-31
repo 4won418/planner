@@ -206,14 +206,14 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
 #pickForm { flex: 1; display: flex; flex-direction: column; gap: 10px; }  #pickForm h1 { margin: clamp(16px, 9dvh, 84px) 0 clamp(20px, 5dvh, 44px); text-align: center; font-size: 1.75rem; font-weight: 500; letter-spacing: -.02em; outline: none; }
 .picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: auto; }  .pick { position: relative; border-radius: 24px; background: var(--fill); padding: 5px 5px 16px; text-align: center; cursor: pointer; }  .pick img { display: block; width: 100%; aspect-ratio: 1 / 1.12; object-fit: cover; border-radius: 20px; }
 .pick b { display: block; margin-top: 12px; font-size: 1.15rem; font-weight: 600; }  .pick:has(:checked) { box-shadow: 0 0 0 2.5px var(--accent); }  .pick:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 5px; }
-.auth-hero { flex: 1; display: grid; align-content: center; justify-items: center; gap: 30px; }
+.auth-hero { flex: 1; padding-top: clamp(0px, 100dvh - 660px, 92px); display: grid; align-content: center; justify-items: center; gap: 30px; }
 .auth-hero svg { width: 72%; }  .auth-hero h1 { margin: 0; font-size: 2.1rem; font-weight: 500; letter-spacing: -.02em; }  .auth-hero p { margin: -20px 0 0; font-size: 1.08rem; color: var(--muted); }
 .auth-acts { display: grid; gap: 10px; }
 .auth-btn { border: 0; border-radius: 999px; min-height: 56px; background: var(--ink); color: var(--bg); font: inherit; font-size: 1.08rem; font-weight: 500; }  .auth-btn.soft { background: var(--fill); color: var(--ink); }  .auth-btn:disabled { opacity: .55; }  .auth-btn.google { display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid var(--line); background: var(--lift); color: var(--ink); }  .auth-btn.google svg { width: 20px; height: 20px; }
 .auth-acts input { min-height: 56px; border: 0; border-radius: 18px; padding: 0 20px; background: var(--fill); color: var(--ink); font: inherit; font-size: 16px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .auth-back { border: 0; background: none; color: var(--muted); font: inherit; min-height: 44px; }
-.auth.typing svg { width: 40%; }  .auth.typing .auth-hero { gap: 16px; padding-bottom: 20px; }  .auth.typing p { margin-top: -8px; }
+.auth.typing .auth-hero svg { width: 40%; }  .auth.typing .auth-hero { gap: 16px; padding-bottom: 20px; }  .auth.typing p { margin-top: -8px; }
 /* The ball climbs the steps once, then cheers on the top one. Without motion it stays on the first step. */
 .auth-hero svg { overflow: visible; }  .hop-pop { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
