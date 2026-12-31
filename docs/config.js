@@ -4,5 +4,6 @@
 window.PLANNER_CONFIG = {
   supabaseUrl: 'https://ljltbagrjoowcseedwnw.supabase.co',
   supabaseAnonKey: 'sb_publishable_zOMqVSMdYO7_MR0nzfqxiQ_XqqJ-mvb',
+  googleClientId: '736143665752-a1b1r87k6vfsabhjo5tcstnn66fnid32.apps.googleusercontent.com',
   vapidPublicKey: 'BDSHBHUL_pyEihNSRHmyDu5agiEdeSajuKGL1fVsThRiFcRwaMWhoRl9JsFz8B8NU56MZvgnx4M_P5LYjClFE6c',
 };

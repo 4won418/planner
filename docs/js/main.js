@@ -1,5 +1,5 @@
 import { $, $$, el, btn, showBanner, hideBanner } from './ui.js';
-import { CLOUD, sb, state, onChange, startLocal, startSession, stopSession, refresh, flush, pendingCount } from './store.js';
+import { CLOUD, sb, state, config, onChange, startLocal, startSession, stopSession, refresh, flush, pendingCount } from './store.js';
 import { renderDashboard } from './views/dashboard.js';
 import { renderCalendar, wireCalendar } from './views/calendar.js';
 import { openAdd, openGoal, openGoals, goalPct } from './views/care.js';
@@ -126,10 +126,26 @@ async function onAuth(mode) {
   } catch (e) { msg.className = 'auth-msg err'; msg.textContent = '서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.'; }
   finally { $('#authGo').disabled = false; }
 }
-async function onGoogle() { // leaves for Google and comes back to this address signed in
-  const msg = $('#authForm').hidden ? $('#startMsg') : $('#authMsg'); msg.className = 'auth-msg err'; msg.textContent = '';
-  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
-  if (error) msg.textContent = authErr(error);
+// Google sends the ID token straight back to this address, so its screen names the app's address and not the server's.
+// nonce: Google gets its hash and the server checks the original; state: the answer must belong to a sign-in started here.
+const G_KEY = 'wcp:google', hex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
+async function onGoogle() {
+  const nonce = hex(crypto.getRandomValues(new Uint8Array(16))), st = hex(crypto.getRandomValues(new Uint8Array(16)));
+  localStorage.setItem(G_KEY, JSON.stringify({ nonce, st }));
+  location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
+    client_id: config.googleClientId, redirect_uri: new URL('./', location.href).href, response_type: 'id_token', scope: 'openid email profile',
+    nonce: hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce))), state: st, prompt: 'select_account',
+  });
+}
+async function googleBack(back) { // #id_token=… or #error=…
+  const msg = $('#startMsg'); let sent = null;
+  try { sent = JSON.parse(localStorage.getItem(G_KEY)); } catch {}
+  localStorage.removeItem(G_KEY); history.replaceState(null, '', location.pathname);
+  if (back.has('error')) { msg.textContent = back.get('error') === 'access_denied' ? '구글 로그인을 취소했습니다.' : authErr({ message: back.get('error_description') || back.get('error') }); return; }
+  if (!sent || sent.st !== back.get('state')) { msg.textContent = '구글 로그인을 확인하지 못했습니다. 다시 눌러 주세요.'; return; }
+  msg.className = 'auth-msg'; msg.textContent = '로그인하는 중…';
+  const { error } = await sb.auth.signInWithIdToken({ provider: 'google', token: back.get('id_token'), nonce: sent.nonce }).catch(e => ({ error: e }));
+  msg.className = 'auth-msg err'; msg.textContent = error ? authErr(error) : '';
 }
 // The login screen also covers the home screen: two hops while the app opens, and the question for the user's name.
 // gate() decides when it may go: there must be a name, and it is asked only after a sync, so an existing one is never overwritten.
@@ -217,11 +233,8 @@ function wire() {
 function boot() {
   const h = (location.hash || '').slice(1);
   if (VIEWS.includes(h)) view = h;
-  const back = new URLSearchParams(h); // Google sign-in that did not finish comes back as #error=…
-  if (back.has('error')) {
-    $('#startMsg').textContent = back.get('error') === 'access_denied' ? '구글 로그인을 취소했습니다.' : authErr({ message: back.get('error_description') || back.get('error') });
-    history.replaceState(null, '', location.pathname);
-  }
+  const back = new URLSearchParams(h);
+  if (CLOUD && (back.has('id_token') || back.has('error'))) googleBack(back);
   if (!still.matches) hop();
   wire();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
