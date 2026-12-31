@@ -1,0 +1,77 @@
+// Coins, level and garden items. Coins are worked out from the routine and goal records;
+// the ledger keeps what was earned, so deleting a routine later never takes coins away.
+import { okDate, ymd, today, parse, addDays, weekStart, weekEnd } from './dates.js';
+import { dayRate, weeklyOn, weekCount } from './model.js';
+
+export const GROUPS = [['dog', '강아지'], ['tree', '나무'], ['side', '왼쪽 자리'], ['yard', '앞마당'], ['path', '길']];
+// box: left, top, width, height in % of the scene; z: what stands in front
+export const ITEMS = [
+  { id: 'sit', group: 'dog', name: '앉은 모습', price: 0, z: 7, box: [53.125, 50.684, 12.207, 22.363] },
+  { id: 'scarf', group: 'dog', name: '파란 스카프', price: 150, z: 7, box: [52.637, 49.707, 13.086, 23.34] },
+  { id: 'sleep', group: 'dog', name: '낮잠', price: 200, z: 7, box: [47.852, 59.375, 22.754, 13.379] },
+  { id: 'tree', group: 'tree', name: '둥근 나무', price: 120, z: 4, box: [60.352, 43.652, 16.016, 20.801] },
+  { id: 'blossom', group: 'tree', name: '벚나무', price: 250, z: 4, box: [60.938, 43.262, 13.77, 21.191] },
+  { id: 'post', group: 'side', name: '우체통', price: 40, z: 4, box: [31.055, 53.809, 6.543, 8.887] },
+  { id: 'bench', group: 'side', name: '벤치', price: 90, z: 4, box: [27.441, 55.371, 11.914, 7.129] },
+  { id: 'flowers', group: 'yard', name: '꽃밭', price: 20, z: 6, box: [26.367, 62.305, 18.652, 8.594] },
+  { id: 'pond', group: 'yard', name: '연못', price: 350, z: 5, box: [26.758, 62.695, 19.922, 7.812] },
+  { id: 'path', group: 'path', name: '돌길', price: 60, z: 3, box: [39.453, 58.594, 18.945, 17.188] },
+];
+export const LIGHT = { id: 'light', name: '켜진 창문', z: 2, box: [54.883, 44.727, 6.445, 7.227] };
+export const itemOf = id => ITEMS.find(i => i.id === id);
+export const owns = (g, id) => itemOf(id).price === 0 || g.owned.includes(id);
+
+const FULL = 10, PART_MAX = 5, WEEK = 10, STREAK = 10, GOAL = 30, GOAL_DAYS = 7;
+const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+// shortcut: one row per person, last write wins; two devices buying offline at once keep one purchase.
+export function normGarden(id, d = {}) {
+  const owned = [...new Set((Array.isArray(d.owned) ? d.owned : []).filter(x => itemOf(x)))];
+  const placed = Object.fromEntries(Object.entries(obj(d.placed || { dog: 'sit' })).filter(([k, x]) => itemOf(x) && itemOf(x).group === k && owns({ owned }, x)));
+  return {
+    id, owned, placed,
+    ledger: Object.fromEntries(Object.entries(obj(d.ledger)).filter(([, n]) => Number(n) >= 0).map(([k, n]) => [k, Number(n)])),
+    started: okDate(d.started) ? d.started : ymd(today()),
+  };
+}
+
+export const dayCoins = ({ met, total }) => met === total ? FULL : Math.min(PART_MAX, Math.round(6 * met / total));
+
+// Earned so far, keyed by day, 'w:' + Sunday, or 'g:' + goal id. Closed days and weeks only ever go up.
+export function ledgerOf(g, routines, goals, now = today()) {
+  const start = parse(g.started), t = ymd(now), live = {};
+  for (let d = start; d <= now; d = addDays(d, 1)) {
+    const r = dayRate(routines.filter(x => !weeklyOn(x, d)), d);
+    if (r.total) live[ymd(d)] = dayCoins(r);
+  }
+  for (let s = weekEnd(start); weekStart(s) <= now; s = addDays(s, 7)) {
+    const list = routines.filter(x => weeklyOn(x, s) && x.created <= ymd(s));
+    if (list.length) live['w:' + ymd(s)] = Math.round(WEEK * list.filter(x => weekCount(x, s) >= weeklyOn(x, s)).length / list.length);
+  }
+  // sort holds the moment a goal was added; a goal made and ticked at once earns nothing.
+  goals.forEach(x => { if (x.doneAt && x.doneAt >= g.started && x.doneAt >= ymd(addDays(new Date(x.sort), GOAL_DAYS))) live['g:' + x.id] = GOAL; });
+  const closed = k => k.startsWith('g:') ? !goals.some(x => 'g:' + x.id === k) : k.replace('w:', '') < t;
+  const out = Object.fromEntries(Object.entries(g.ledger).filter(([k]) => closed(k)));
+  for (const [k, n] of Object.entries(live)) out[k] = closed(k) ? Math.max(out[k] || 0, n) : n;
+  return out;
+}
+
+// Every seven full days in a row add a bonus; days with nothing due are skipped.
+export function earned(ledger) {
+  let run = 0, sum = 0;
+  Object.keys(ledger).sort().forEach(k => {
+    sum += ledger[k];
+    if (!okDate(k)) return;
+    run = ledger[k] === FULL ? run + 1 : 0;
+    if (run && run % 7 === 0) sum += STREAK;
+  });
+  return sum;
+}
+export const balance = (g, ledger) => Math.max(0, earned(ledger) - g.owned.reduce((n, id) => n + itemOf(id).price, 0));
+
+const levelFrom = n => 15 * n * (n - 1); // coins earned in all to reach level n: 0, 30, 90, 180, 300 …
+export function levelOf(total) {
+  let level = 1;
+  while (levelFrom(level + 1) <= total) level++;
+  const from = levelFrom(level), to = levelFrom(level + 1);
+  return { level, left: to - total, rate: (total - from) / (to - from) };
+}

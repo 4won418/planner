@@ -1,0 +1,38 @@
+// node tools/check-rewards.mjs — coins, streak bonus, level and pace rules.
+import assert from 'node:assert';
+import { normRoutine, normGoal } from '../docs/js/model.js';
+import { ITEMS, normGarden, dayCoins, ledgerOf, earned, balance, levelOf } from '../docs/js/rewards.js';
+const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const pad = n => String(n).padStart(2, '0'), jan = n => `2027-01-${pad(n)}`;
+assert.deepEqual([[4, 4], [3, 4], [2, 4], [0, 4], [9, 10]].map(([met, total]) => dayCoins({ met, total })), [10, 5, 3, 0, 5]);
+const G = normGarden('g', { started: jan(4) }); // a Monday
+const four = done => ['a', 'b', 'c', 'd'].map((id, i) => normRoutine(id, { created: jan(4), log: Object.fromEntries(Object.entries(done).filter(([, n]) => i < n).map(([k]) => [k, 1])) }));
+const sum = (rs, gs, now, g = G) => earned(ledgerOf(g, rs, gs, D(now)));
+const full = Object.fromEntries([4, 5, 6, 7, 8, 9, 10].map(n => [jan(n), 4]));
+assert.equal(sum(four(full), [], jan(5)), 20);            // cheapest item after two full days
+assert.equal(sum(four(full), [], jan(10)), 80);           // seven in a row: +10
+const usual = { [jan(4)]: 4, [jan(5)]: 3, [jan(6)]: 3 };
+assert.equal(sum(four(usual), [], jan(6)), 20);           // or three ordinary days
+assert.equal(Math.min(...ITEMS.filter(i => i.price).map(i => i.price)), 20);
+// three times a week: ten once reached, nothing before, never more than ten a week
+const gym = (id, days) => normRoutine(id, { weekly: 3, created: jan(4), log: Object.fromEntries(days.map(n => [jan(n), 1])) });
+assert.equal(sum([gym('x', [4, 6])], [], jan(8)), 0);
+assert.equal(sum([gym('x', [4, 6, 8, 9])], [], jan(9)), 10);
+assert.equal(sum([gym('x', [4, 6, 8]), gym('y', [4])], [], jan(9)), 5);
+// deleting a routine keeps closed days, unticking today takes today's coins back
+const saved = normGarden('g', { ...G, ledger: ledgerOf(G, four(full), [], D(jan(6))) });
+assert.equal(sum([], [], jan(7), saved), 30);
+assert.equal(sum(four({ [jan(4)]: 4, [jan(5)]: 4 }), [], jan(6), saved), 20);
+// goals: seven days on the list first; undoing takes it back, deleting an achieved one does not
+const goal = (add, done) => normGoal('z', { sort: +D(add), doneAt: done });
+assert.equal(sum([], [goal(jan(4), jan(5))], jan(20)), 0);
+assert.equal(sum([], [goal(jan(4), jan(11))], jan(20)), 30);
+const won = normGarden('g', { ...G, ledger: { 'g:z': 30 } });
+assert.equal(sum([], [goal(jan(4), null)], jan(20), won), 0); assert.equal(sum([], [], jan(20), won), 30);
+// spending lowers the balance, not the level; items not owned cannot stay placed
+const bought = normGarden('g', { ...won, owned: ['flowers', 'nope'], placed: { yard: 'flowers', tree: 'tree', dog: 'sit' } });
+assert.equal(balance(bought, bought.ledger), 10);
+assert.deepEqual(bought.placed, { yard: 'flowers', dog: 'sit' });
+assert.deepEqual([0, 29, 30, 90, 1350].map(n => levelOf(n).level), [1, 1, 2, 3, 10]);
+assert.deepEqual(levelOf(45), { level: 2, left: 45, rate: .25 });
+console.log('ok');

@@ -3,7 +3,7 @@ import { $, el, btn } from '../ui.js';
 import { ymd, today, newId } from '../dates.js';
 import { CLOUD, sb, state, config, invoke } from '../store.js';
 import { closeX } from '../editors.js';
-import { routines, goals } from '../db.js';
+import { routines, goals, garden } from '../db.js';
 import { normRoutine, normGoal } from '../model.js';
 
 const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -115,7 +115,7 @@ export function openSettings() {
 function exportData(m) {
   const data = {
     app: 'weekly-check-planner', version: 3, exported: new Date().toISOString(),
-    routines: routines.all(), goals: goals.all(),
+    routines: routines.all(), goals: goals.all(), garden: garden.all(),
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');

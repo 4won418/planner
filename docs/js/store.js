@@ -11,7 +11,7 @@ export const config = CFG;
 const camel = s => s.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 const snake = s => s.replace(/[A-Z]/g, c => '_' + c.toLowerCase());
 
-export const state = { uid: null, email: '', loaded: false, flushing: false, syncError: null };
+export const state = { uid: null, email: '', loaded: false, synced: false, flushing: false, syncError: null };
 const collections = new Map();
 let outbox = new Map();
 let channel = null;
@@ -156,7 +156,7 @@ export async function refresh() {
       }
       c.items = m;
     }
-    state.loaded = true; state.syncError = null;
+    state.loaded = state.synced = true; state.syncError = null;
     persist();
   } catch (e) {
     state.syncError = (e && e.message) || String(e);
@@ -181,10 +181,10 @@ function subscribeRealtime() {
 }
 
 export function startLocal() {
-  state.uid = null; loadCache(); state.loaded = true; notify();
+  state.uid = null; loadCache(); state.loaded = state.synced = true; notify();
 }
 export function startSession(user) {
-  state.uid = user.id; state.email = user.email || '';
+  state.uid = user.id; state.email = user.email || ''; state.synced = false;
   loadCache();
   state.loaded = [...collections.values()].some(c => c.items.size);
   notify();
@@ -193,7 +193,7 @@ export function startSession(user) {
 }
 export function stopSession() {
   if (channel) { sb.removeChannel(channel); channel = null; }
-  state.uid = null; state.email = ''; state.loaded = false; outbox = new Map();
+  state.uid = null; state.email = ''; state.loaded = state.synced = false; outbox = new Map();
   for (const c of collections.values()) c.items = new Map();
   notify();
 }
@@ -201,7 +201,9 @@ export function stopSession() {
 window.addEventListener('online', () => { refresh().then(flush); });
 // Coming back from sleep or another tab: renew the login and send what waited.
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && state.uid) freshSession().catch(() => {}).then(flush);
+  if (!state.uid) return;
+  if (document.visibilityState !== 'visible') { state.synced = false; return; } // other devices may write meanwhile
+  freshSession().catch(() => {}).then(flush);
 });
-window.addEventListener('offline', notify);
+window.addEventListener('offline', () => { if (state.uid) state.synced = false; notify(); });
 setInterval(() => { if (outbox.size) flush(); }, 60000);

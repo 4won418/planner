@@ -3,6 +3,7 @@ import { CLOUD, sb, state, onChange, startLocal, startSession, stopSession, refr
 import { renderDashboard } from './views/dashboard.js';
 import { renderCalendar, wireCalendar } from './views/calendar.js';
 import { openAdd, openGoal, openGoals, goalPct } from './views/care.js';
+import { saveCoins } from './views/garden.js';
 import { openSettings } from './views/settings.js';
 
 const VIEWS = ['home', 'calendar'];
@@ -126,7 +127,7 @@ function wire() {
   $('#authForm').addEventListener('submit', e => { e.preventDefault(); onAuth('login'); });
   $('#authSignup').addEventListener('click', () => onAuth('signup'));
   wireCalendar();
-  onChange(render);
+  onChange(() => { saveCoins(); render(); });
   window.addEventListener('planner:render', render);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;

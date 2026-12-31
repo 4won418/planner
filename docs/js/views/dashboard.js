@@ -6,6 +6,7 @@ import { routines, goals, bySort } from '../db.js';
 import { state } from '../store.js';
 import { closeX } from '../editors.js';
 import { routineGroups, goalRow, openGoals, barEl, openPill, openRoutine, openGoal } from './care.js';
+import { gardenCard } from './garden.js';
 import { HOME_PLACE, WMO, ICONS, weatherUrl, hoursOf, compareYesterday, todayTip } from '../weather.js';
 
 const rerender = () => window.dispatchEvent(new Event('planner:render'));
@@ -184,5 +185,5 @@ export function renderDashboard() {
   if (gs.length) { const g = el('div', 'group'); gs.forEach(x => g.append(goalRow(x))); gl.append(g); }
   else gl.append(el('p', 'quiet', '등록한 목표가 없습니다.'));
   const left = el('div', 'home-col'), right = el('div', 'home-col');
-  left.append(health); right.append(weatherCard(), gl); body.append(left, right);
+  left.append(health); right.append(weatherCard(), gl); body.append(gardenCard(), left, right);
 }
