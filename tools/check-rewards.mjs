@@ -35,4 +35,6 @@ assert.equal(balance(bought, bought.ledger), 10);
 assert.deepEqual(bought.placed, { yard: 'flowers', dog: 'sit' });
 assert.deepEqual([0, 29, 30, 90, 1350].map(n => levelOf(n).level), [1, 1, 2, 3, 10]);
 assert.deepEqual(levelOf(45), { level: 2, left: 45, rate: .25 });
+// the garden name: trimmed, at most ten characters, empty when never set
+assert.deepEqual([undefined, null, ' 보리 ', '가나다라마바사아자차카'].map(name => normGarden('g', { name }).name), ['', '', '보리', '가나다라마바사아자차']);
 console.log('ok');

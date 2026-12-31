@@ -119,7 +119,7 @@ function exportData(m) {
   };
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `플래너-백업-${ymd(today())}.json`;
+  a.href = URL.createObjectURL(blob); a.download = `오늘도한칸-백업-${ymd(today())}.json`;
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   say(m, `약·루틴 ${data.routines.length}개, 목표 ${data.goals.length}개를 내보냈습니다.`);

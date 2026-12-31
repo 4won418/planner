@@ -153,6 +153,7 @@ function openWeather() {
 }
 
 export function renderDashboard() {
+  if (document.activeElement?.id === 'gName') return; // redrawing would break Korean input half way
   const body = $('#dashBody'); body.textContent = '';
   body.className = 'home-grid';
   const t = today(), tStr = ymd(t);

@@ -3,7 +3,7 @@ import { CLOUD, sb, state, onChange, startLocal, startSession, stopSession, refr
 import { renderDashboard } from './views/dashboard.js';
 import { renderCalendar, wireCalendar } from './views/calendar.js';
 import { openAdd, openGoal, openGoals, goalPct } from './views/care.js';
-import { saveCoins } from './views/garden.js';
+import { saveCoins, gardenName } from './views/garden.js';
 import { openSettings } from './views/settings.js';
 
 const VIEWS = ['home', 'calendar'];
@@ -53,6 +53,7 @@ function render() {
   $$('[data-view]').forEach(b => b.setAttribute('aria-current', String(b.dataset.view === view)));
   VIEWS.forEach(v => { $('#view-' + v).hidden = v !== view; });
   document.body.dataset.view = view;
+  $$('.js-garden-name').forEach(n => { n.textContent = gardenName(); });
   renderSideGoals();
   if (view === 'home') renderDashboard(); else renderCalendar();
   updateSync();

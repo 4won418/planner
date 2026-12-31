@@ -626,4 +626,15 @@ button.chip-check { min-height: 36px; color: var(--ink); }
 .good span { display: flex; align-items: center; gap: 5px; font-size: .8rem; color: var(--muted); }  .good .on { color: var(--accent); font-weight: 600; }
 .g-act { position: sticky; bottom: 0; z-index: 10; margin: 6px -20px 0; padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(rgba(252, 252, 252, 0), var(--bg) 26%); }  .g-act .g-btn { width: 100%; min-height: 50px; font-size: 1rem; }
 @media (min-width: 900px) { .home-grid > .garden { grid-column: 2; grid-row: 1; }  .home-grid > .garden + .home-col { grid-column: 1; grid-row: 1 / span 2; } }
+.deco h2 .linkbtn { margin-left: 10px; font-weight: 500; }
+.g-say { position: absolute; z-index: 9; inset: 0 0 auto; aspect-ratio: 1; pointer-events: none; }
+.g-bubble { position: absolute; left: 14px; right: 14px; bottom: 51.5%; padding: 14px; border-radius: 20px; background: #fff; box-shadow: 0 8px 24px rgba(30, 60, 90, .16); pointer-events: auto; transform-origin: 59% calc(100% + 10px); }
+.g-bubble::after { content: ''; position: absolute; left: 59%; bottom: -7px; width: 18px; height: 18px; margin-left: -9px; border-radius: 0 0 5px 0; background: #fff; transform: rotate(45deg); }
+.g-bubble label, .g-bubble p { display: block; margin: 0; font-weight: 600; word-break: keep-all; }  .g-bubble label { padding-right: 34px; }
+.g-bubble > div { position: relative; z-index: 1; display: flex; gap: 8px; margin-top: 10px; }  .g-bubble input { flex: 1; min-width: 0; min-height: 44px; border: 0; border-radius: 14px; padding: 0 14px; background: var(--fill); font: inherit; font-size: 16px; color: var(--ink); }
+.g-later { position: absolute; top: 2px; right: 4px; width: 44px; height: 44px; border: 0; background: none; color: var(--muted); font-size: 20px; }
+@media (prefers-reduced-motion: no-preference) {
+  .g-bubble.pop { animation: g-pop .5s .35s cubic-bezier(.2, .9, .3, 1.25) both; }  @keyframes g-pop { from { transform: scale(.3); opacity: 0; } }
+  .scene .hop { animation: g-hop .42s 2 cubic-bezier(.3, .6, .4, 1); }  @keyframes g-hop { 45% { transform: translateY(-9%); } }
+}
 @media (prefers-reduced-motion: no-preference) { .scene .drop { animation: g-drop .32s cubic-bezier(.2, .9, .3, 1.2); }  @keyframes g-drop { from { transform: translateY(-14px); opacity: 0; } } }

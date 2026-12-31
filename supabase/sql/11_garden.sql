@@ -8,6 +8,7 @@ create table if not exists public.garden (
   started date not null default current_date,
   updated_at timestamptz not null default now()
 );
+alter table public.garden add column if not exists name text not null default '' check (char_length(name) <= 10);
 drop trigger if exists garden_touch on public.garden;
 create trigger garden_touch before update on public.garden for each row execute function public.touch_updated_at();
 alter table public.garden enable row level security;

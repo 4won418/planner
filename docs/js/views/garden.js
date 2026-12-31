@@ -21,8 +21,9 @@ export function saveCoins() {
   if (!garden.get(g.id) || flat(ledger) !== flat(g.ledger)) garden.put(normGarden(g.id, { ...g, ledger }));
 }
 
-function layer(item, fresh) {
-  const i = el('img', fresh ? 'drop' : null);
+function layer(item, cls) {
+  const i = el('img', cls);
+  if (item.group === 'dog') i.classList.add('dog');
   i.src = `garden/${item.id}.webp`; i.alt = ''; i.decoding = 'sync';
   const [left, top, width, height] = item.box;
   Object.assign(i.style, { left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%`, zIndex: item.z });
@@ -36,11 +37,40 @@ function sceneCard(g, coins, level, freshId) {
   base.src = `garden/${level > 1 ? 'lawn' : 'soil'}.webp`; base.alt = ''; base.decoding = 'sync';
   scene.setAttribute('role', 'img');
   scene.setAttribute('aria-label', ['정원', ...items.map(i => i.name)].join(', '));
-  scene.append(base, ...items.map(i => layer(i, i.id === freshId)));
+  scene.append(base, ...items.map(i => layer(i, i.id === freshId ? 'drop' : null)));
   const lv = el('div', 'g-chip g-lv'); lv.append(el('b', null, `Lv.${level}`));
   const c = el('div', 'g-chip g-coin'); c.append(el('i', 'coin'), String(coins)); c.setAttribute('aria-label', `코인 ${coins}`); c.setAttribute('role', 'img');
   card.append(scene, lv, c);
   return card;
+}
+
+export const gardenName = () => { const { name } = current(); return name ? `${name}네 정원` : '오늘도 한칸'; };
+
+// The dog asks for its name on the first visit; 꾸미기 opens the same bubble to change it.
+let asking = false, later = false, thanks = false, popped = false, draft = '';
+const redraw = () => window.dispatchEvent(new Event('planner:render'));
+function nameBubble() {
+  const g = current();
+  if (!thanks && (!state.synced || later || (g.name && !asking))) { popped = false; return null; }
+  const wrap = el('div', 'g-say'), say = el('form', 'g-bubble' + (popped ? '' : ' pop'));
+  popped = true; wrap.append(say);
+  if (thanks) { say.append(el('p', null, `고마워요! 여기는 이제 ${gardenName()}이에요`)); say.setAttribute('role', 'status'); return wrap; }
+  const ask = el('label', null, g.name ? '새 이름을 지어 주세요' : '안녕하세요! 제 이름을 지어 주세요'), row = el('div'), input = el('input');
+  input.id = ask.htmlFor = 'gName'; input.maxLength = 10; input.autocomplete = 'off'; input.enterKeyHint = 'done'; input.value = draft || g.name;
+  const ok = el('button', 'g-btn', '정하기'); ok.type = 'submit';
+  const sync = () => { draft = input.value; ok.disabled = !draft.trim(); };
+  input.addEventListener('input', sync); ok.disabled = !input.value.trim();
+  row.append(input, ok);
+  const x = btn('g-later', '×', () => { asking = false; later = true; draft = ''; input.blur(); redraw(); }); x.setAttribute('aria-label', '나중에 정하기');
+  say.append(ask, x, row);
+  say.addEventListener('submit', e => {
+    e.preventDefault();
+    const name = input.value.trim(); if (!name) return;
+    asking = popped = false; draft = ''; thanks = true; input.blur();
+    garden.put(normGarden(g.id, { ...current(), name })); redraw();
+    setTimeout(() => { thanks = false; redraw(); }, 3500);
+  });
+  return wrap;
 }
 
 export function gardenCard() {
@@ -49,6 +79,8 @@ export function gardenCard() {
   const foot = el('div', 'g-foot'), d = el('div');
   d.append(barEl(`${lv.rate * 100}%`), el('small', null, `다음 레벨까지 ${lv.left}코인`));
   foot.append(d, btn('g-btn', '꾸미기', openGarden)); card.append(foot);
+  const fresh = !popped, say = nameBubble();
+  if (say) { card.append(say); if (fresh) card.querySelector('.scene .dog')?.classList.add('hop'); }
   return card;
 }
 
@@ -87,7 +119,9 @@ function openGarden() {
     });
     act.dataset.k = 'act'; act.disabled = !item || (!has && (short > 0 || !state.synced));
     const foot = el('div', 'g-act'); foot.append(act);
-    box.append(el('h2', null, '꾸미기'), sceneCard(view, coins, levelOf(earned(ledgerNow(g))).level, item && !on ? pick : null), tabs, goods, foot);
+    const head = el('h2', null, '꾸미기');
+    if (g.name) { const re = btn('linkbtn', '이름 바꾸기', () => { asking = true; later = thanks = popped = false; close(); redraw(); $('#gName')?.focus(); }); re.dataset.k = 'name'; head.append(re); }
+    box.append(head, sceneCard(view, coins, levelOf(earned(ledgerNow(g))).level, item && !on ? pick : null), tabs, goods, foot);
     tabs.scrollLeft = scrollX; d.scrollTop = top;
     if (focus) { const f = box.querySelector(`[data-k="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
   };

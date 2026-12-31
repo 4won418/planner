@@ -6,16 +6,16 @@ import { dayRate, weeklyOn, weekCount } from './model.js';
 export const GROUPS = [['dog', '강아지'], ['tree', '나무'], ['side', '왼쪽 자리'], ['yard', '앞마당'], ['path', '길']];
 // box: left, top, width, height in % of the scene; z: what stands in front
 export const ITEMS = [
-  { id: 'sit', group: 'dog', name: '앉은 모습', price: 0, z: 7, box: [53.125, 50.684, 12.207, 22.363] },
-  { id: 'scarf', group: 'dog', name: '파란 스카프', price: 150, z: 7, box: [52.637, 49.707, 13.086, 23.34] },
-  { id: 'sleep', group: 'dog', name: '낮잠', price: 200, z: 7, box: [47.852, 59.375, 22.754, 13.379] },
-  { id: 'tree', group: 'tree', name: '둥근 나무', price: 120, z: 4, box: [60.352, 43.652, 16.016, 20.801] },
-  { id: 'blossom', group: 'tree', name: '벚나무', price: 250, z: 4, box: [60.938, 43.262, 13.77, 21.191] },
-  { id: 'post', group: 'side', name: '우체통', price: 40, z: 4, box: [31.055, 53.809, 6.543, 8.887] },
-  { id: 'bench', group: 'side', name: '벤치', price: 90, z: 4, box: [27.441, 55.371, 11.914, 7.129] },
-  { id: 'flowers', group: 'yard', name: '꽃밭', price: 20, z: 6, box: [26.367, 62.305, 18.652, 8.594] },
-  { id: 'pond', group: 'yard', name: '연못', price: 350, z: 5, box: [26.758, 62.695, 19.922, 7.812] },
-  { id: 'path', group: 'path', name: '돌길', price: 60, z: 3, box: [39.453, 58.594, 18.945, 17.188] },
+  { id: 'sit', group: 'dog', name: '앉은 모습', price: 0, z: 7, box: [50.77, 48.249, 16.86, 27.209] },
+  { id: 'scarf', group: 'dog', name: '파란 스카프', price: 150, z: 7, box: [50.305, 47.319, 17.791, 28.14] },
+  { id: 'sleep', group: 'dog', name: '낮잠', price: 200, z: 7, box: [46.219, 57.019, 26.163, 18.14] },
+  { id: 'tree', group: 'tree', name: '둥근 나무', price: 120, z: 4, box: [61.912, 41.293, 16.977, 25.465] },
+  { id: 'blossom', group: 'tree', name: '벚나무', price: 250, z: 4, box: [58.64, 40.712, 18.721, 26.047] },
+  { id: 'post', group: 'side', name: '우체통', price: 40, z: 4, box: [29.533, 51.321, 9.535, 13.837] },
+  { id: 'bench', group: 'side', name: '벤치', price: 90, z: 4, box: [25.144, 50.772, 16.512, 14.186] },
+  { id: 'flowers', group: 'yard', name: '꽃밭', price: 20, z: 6, box: [24.363, 59.305, 22.674, 13.953] },
+  { id: 'pond', group: 'yard', name: '연못', price: 350, z: 5, box: [24.433, 59.951, 24.535, 12.907] },
+  { id: 'path', group: 'path', name: '돌길', price: 60, z: 3, box: [38.26, 55.019, 21.279, 23.14] },
 ];
 export const LIGHT = { id: 'light', name: '켜진 창문', z: 2, box: [54.883, 44.727, 6.445, 7.227] };
 export const itemOf = id => ITEMS.find(i => i.id === id);
@@ -28,7 +28,7 @@ export function normGarden(id, d = {}) {
   const owned = [...new Set((Array.isArray(d.owned) ? d.owned : []).filter(x => itemOf(x)))];
   const placed = Object.fromEntries(Object.entries(obj(d.placed || { dog: 'sit' })).filter(([k, x]) => itemOf(x) && itemOf(x).group === k && owns({ owned }, x)));
   return {
-    id, owned, placed,
+    id, owned, placed, name: String(d.name || '').trim().slice(0, 10),
     ledger: Object.fromEntries(Object.entries(obj(d.ledger)).filter(([, n]) => Number(n) >= 0).map(([k, n]) => [k, Number(n)])),
     started: okDate(d.started) ? d.started : ymd(today()),
   };
