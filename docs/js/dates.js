@@ -5,6 +5,9 @@ export const pad = n => String(n).padStart(2, '0');
 export const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 export const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+// Weeks run Monday to Sunday.
+export const weekStart = d => addDays(d, -((d.getDay() + 6) % 7));
+export const weekEnd = d => addDays(weekStart(d), 6);
 export const today = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); };
 export const daysBetween = (a, b) => Math.round((b - a) / 864e5);
 export const md = d => `${d.getMonth() + 1}/${d.getDate()}(${DOW[d.getDay()]})`;

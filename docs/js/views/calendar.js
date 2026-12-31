@@ -1,7 +1,7 @@
 // 캘린더: how well routines and goals went, month by month.
 import { $, el, btn } from '../ui.js';
-import { ymd, parse, addDays, today, mdLong, DOW } from '../dates.js';
-import { dayRate, monthRate } from '../model.js';
+import { ymd, parse, addDays, weekStart, weekEnd, today, mdLong, DOW } from '../dates.js';
+import { dayRate, monthRate, weeklyOn, weekCount } from '../model.js';
 import { routines, goals, bySort } from '../db.js';
 import { state } from '../store.js';
 import { routineGroups, goalRow, barEl } from './care.js';
@@ -32,6 +32,12 @@ export function renderCalendar() {
     const rate = monthRate([r], M);
     const row = el('div', 'rate-row');
     row.append(el('span', 'rate-name', r.title), barEl(rate.total ? pct(rate) : '0'), el('span', 'rate-num', pct(rate)));
+    const weeks = el('div', 'rate-weeks');
+    for (let d = weekEnd(M); d.getMonth() === M.getMonth() && d <= weekEnd(t); d = addDays(d, 7)) {
+      const goal = weeklyOn(r, d), n = weekCount(r, d), a = weekStart(d);
+      if (goal && (n || ymd(d) >= r.created)) weeks.append(el('span', n >= goal ? 'met' : null, `${a.getMonth() + 1}/${a.getDate()}–${d.getMonth() + 1}/${d.getDate()} ${n}/${goal}${n >= goal ? ' 달성' : ''}`));
+    }
+    if (weeks.children.length) row.append(weeks);
     sum.append(row);
   });
 
@@ -57,7 +63,7 @@ export function renderCalendar() {
   const sel = parse(calState.selected), day = el('div', 'widget');
   day.append(el('h3', null, mdLong(sel)));
   const g = el('div', 'group');
-  if (sel <= t) day.append(...routineGroups(list.filter(r => dayRate([r], sel).total), sel));
+  if (sel <= t) day.append(...routineGroups(list.filter(r => dayRate([r], sel).total || (weeklyOn(r, sel) && ymd(weekEnd(sel)) >= r.created)), sel));
   goals.all().filter(x => x.doneAt === calState.selected || x.due === calState.selected).forEach(x => g.append(goalRow(x)));
   if (g.children.length) day.append(g);
   if (day.children.length === 1) day.append(el('p', 'quiet', '기록이 없습니다.'));

@@ -1,7 +1,7 @@
 // 홈: 날씨, 건강 루틴, 목표.
 import { $, el, btn } from '../ui.js';
 import { ymd, parse, addDays, today, mdLong, DOW, pad } from '../dates.js';
-import { isOn, dayRate, monthRate } from '../model.js';
+import { isOn, weeklyOn, dayRate, monthRate } from '../model.js';
 import { routines, goals, bySort } from '../db.js';
 import { state } from '../store.js';
 import { closeX } from '../editors.js';
@@ -165,7 +165,7 @@ export function renderDashboard() {
   // ---- health ----
   const health = el('div', 'widget');
   health.append(head('건강', ['+ 약 · 영양제', () => openPill(null)], ['+ 루틴', () => openRoutine(null)]));
-  const list = routines.all().filter(r => isOn(r, t)).sort(bySort);
+  const list = routines.all().filter(r => isOn(r, t) || weeklyOn(r, t)).sort(bySort);
   if (list.length) {
     const { met, total } = dayRate(list, t);
     const month = monthRate(routines.all(), new Date(t.getFullYear(), t.getMonth(), 1));
@@ -173,7 +173,7 @@ export function renderDashboard() {
     [['오늘 완료', met], ['남음', total - met], ['이번 달 달성률', month.total ? `${Math.round(month.met / month.total * 100)}%` : '–']].forEach(([l, v]) => {
       const n = el('div', 'wn'); n.append(el('b', null, String(v)), el('span', null, l)); nums.append(n);
     });
-    sum.append(nums, barEl(`${met / total * 100}%`)); health.append(sum);
+    sum.append(nums, barEl(`${total ? met / total * 100 : 0}%`)); health.append(sum);
     health.append(...routineGroups(list, t));
   } else health.append(el('p', 'quiet', routines.all().length ? '오늘 챙길 루틴이 없습니다.' : '등록한 약이나 루틴이 없습니다.'));
 

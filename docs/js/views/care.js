@@ -1,7 +1,7 @@
 // Routine and goal rows with their edit dialogs, shared by 홈 and 캘린더.
 import { el, btn, ddayEl, CHECK_SVG } from '../ui.js';
-import { ymd, today, addDays, parse, md, newId, okDate, okTime, DOW } from '../dates.js';
-import { SLOTS, normRoutine, normGoal, isMet, isOn, planOn, editRoutine, toggleTaken, withCount, streak, withCurrent } from '../model.js';
+import { ymd, today, addDays, weekStart, parse, md, newId, okDate, okTime, DOW } from '../dates.js';
+import { SLOTS, normRoutine, normGoal, isMet, isOn, planOn, weeklyOn, weekCount, editRoutine, toggleTaken, withCount, streak, withCurrent } from '../model.js';
 import { SUPPLEMENTS, findSupplement } from '../supplements.js';
 import { routines, goals, bySort } from '../db.js';
 import { open, close, field, input, actions } from '../editors.js';
@@ -26,7 +26,7 @@ function rowOf(title, done, meta, onOpen) {
   return r;
 }
 
-const streakText = r => { const s = streak(r); return s > 1 ? `${s}${r.days.length === 7 ? '일' : '회'} 연속` : ''; };
+const streakText = r => { const s = streak(r); return s > 1 ? `${s}${r.weekly ? '주' : r.days.length === 7 ? '일' : '회'} 연속` : ''; };
 
 function pillRow(r, slot, date) {
   const on = (r.taken[ymd(date)] || []).includes(slot);
@@ -57,7 +57,8 @@ export function routineGroups(list, date) {
 function routineRow(r, date) {
   const n = r.log[ymd(date)] || 0, met = isMet(r, date), target = planOn(r, date).target, isToday = +date === +today();
   const set = v => { const cur = routines.get(r.id); if (cur) routines.put(withCount(cur, date, v)); };
-  const meta = [];
+  const meta = [], goal = weeklyOn(r, date), done = weekCount(r, date);
+  if (goal) meta.push(`${+weekStart(date) === +weekStart(today()) ? '이번 주' : '그 주'} ${done}/${goal}회${done >= goal ? ' 달성' : ''}`);
   if (target > 1) meta.push(`${n}/${target}${r.unit}`);
   if (isToday) {
     if (r.remind.length) meta.push(r.remind.join(', '));
@@ -166,11 +167,20 @@ export function openRoutine(id) {
   const base = it || normRoutine(newId('r'), { created: ymd(today()), sort: Date.now() });
   open(it ? '루틴 편집' : '새 루틴', form => {
     form.append(field('이름', input('r-title', 'text', it ? it.title : '', { maxlength: 60, placeholder: '예: 물 마시기' }), 'r-title'));
+    const modes = el('div', 'chips'), mf = el('div', 'field');
+    const [byDay, byWeek] = [['r-byday', '요일 지정'], ['r-byweek', '주 N회']].map(([id, label]) => {
+      const l = el('label', 'chip-check'), c = input(id, 'radio'); c.name = 'r-mode'; l.append(c, label); modes.append(l); return c;
+    });
+    (base.weekly ? byWeek : byDay).checked = true;
+    mf.append(el('span', 'lbl', '반복'), modes); form.append(mf);
+    const wf = field('한 주에 몇 회', input('r-weekly', 'number', base.weekly || 3, { min: 1, max: 7 }), 'r-weekly');
     const two = el('div', 'two');
     two.append(field('하루 횟수', input('r-target', 'number', base.target, { min: 1, max: 99 }), 'r-target'),
       field('단위', input('r-unit', 'text', base.unit, { maxlength: 10, placeholder: '예: 잔' }), 'r-unit'));
-    form.append(two);
-    form.append(daysField(base.days));
+    const df = daysField(base.days);
+    form.append(wf, two, df);
+    const paint = () => { wf.hidden = !byWeek.checked; two.hidden = df.hidden = byWeek.checked; };
+    modes.addEventListener('change', paint); paint();
     const times = el('div', 'times');
     const addTime = v => { const i = input('', 'time', v, { 'aria-label': '알림 시간' }); i.removeAttribute('id'); times.insertBefore(i, more); };
     const more = btn('btn ghost', '+ 시간', () => addTime(''));
@@ -182,6 +192,7 @@ export function openRoutine(id) {
       if (!val(form, 'r-title')) { form.querySelector('#r-title').focus(); return; }
       const changes = {
         title: val(form, 'r-title'), target: val(form, 'r-target'), unit: val(form, 'r-unit'), days: pickedDays(form),
+        weekly: byWeek.checked ? Math.max(1, Number(val(form, 'r-weekly')) || 1) : 0,
         remind: [...times.querySelectorAll('input')].map(i => i.value),
       };
       const cur = routines.get(base.id); // keep checks made elsewhere while this was open
@@ -222,14 +233,15 @@ export function openAdd() {
   });
 }
 
-// The last seven days of one routine, oldest first.
+// The last seven days of one routine, oldest first; Monday to Sunday for a weekly one.
 function weekDots(r) {
   const w = el('span', 'dots7');
-  for (let i = 6; i >= 0; i--) {
-    const d = addDays(today(), -i);
+  const first = r.weekly ? weekStart(today()) : addDays(today(), -6);
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(first, i);
     w.append(el('span', isMet(r, d) ? 'met' : isOn(r, d) && ymd(d) >= r.created ? 'open' : 'off'));
   }
   w.setAttribute('role', 'img');
-  w.setAttribute('aria-label', '최근 7일');
+  w.setAttribute('aria-label', r.weekly ? '이번 주' : '최근 7일');
   return w;
 }

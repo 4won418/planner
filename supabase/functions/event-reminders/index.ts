@@ -1,9 +1,9 @@
 // Runs every minute from pg_cron. Pushes a routine's reminder at each of its times unless today's
 // target is already met; medicines due at the same time go out as one push, without those already
-// taken. reminder_log makes each (routine, moment) fire only once.
+// taken; a times-a-week routine stays quiet once this week's count is reached. reminder_log makes each (routine, moment) fire only once.
 import { CORS, json, adminClient, caller, sendPush, type Sub, fmtDate, seoulToday, seoulInstant } from '../_shared/push.ts';
 
-type Routine = { id: string; user_id: string; title: string; days: number[]; target: number; unit: string; remind: string[]; log: Record<string, number>; kind: string; slots: Record<string, string>; taken: Record<string, string[]> };
+type Routine = { id: string; user_id: string; title: string; days: number[]; target: number; weekly: number; unit: string; remind: string[]; log: Record<string, number>; kind: string; slots: Record<string, string>; taken: Record<string, string[]> };
 type Push = { ids: string[]; user_id: string; fireAt: number; title: string; names: string[]; body: string };
 const SLOT: Record<string, string> = { morning: '아침', noon: '오후', evening: '저녁', night: '자기 전' };
 const WINDOW = 5 * 60000;   // tolerate a late or skipped cron tick
@@ -20,10 +20,11 @@ Deno.serve(async req => {
   }
 
   const now = Date.now(), t = seoulToday(), day = fmtDate(t), dow = new Date(t).getUTCDay();
-  const { data, error } = await admin.from('routines').select('id,user_id,title,days,target,unit,remind,log,kind,slots,taken');
+  const { data, error } = await admin.from('routines').select('id,user_id,title,days,target,weekly,unit,remind,log,kind,slots,taken');
   if (error) return json({ error: error.message }, 500);
   const inWindow = (at: number) => at <= now && at > now - WINDOW;
   const due: Push[] = [];
+  const week = Array.from({ length: (dow + 6) % 7 + 1 }, (_, i) => fmtDate(t - i * 86400000)); // today back to Monday
   for (const r of ((data ?? []) as Routine[]).filter(r => r.days.includes(dow))) {
     if (r.kind === 'pill') {
       for (const [slot, time] of Object.entries(r.slots)) {
@@ -34,8 +35,10 @@ Deno.serve(async req => {
         if (same) { same.ids.push(r.id); same.names.push(name); } else due.push({ ids: [r.id], user_id: r.user_id, fireAt, title, names: [name], body: '' });
       }
     } else if ((r.log[day] ?? 0) < r.target) {
+      const done = week.filter(d => r.log[d] > 0).length;
+      if (r.weekly && done >= r.weekly) continue;
       for (const fireAt of r.remind.map(time => seoulInstant(day, time)).filter(inWindow)) {
-        due.push({ ids: [r.id], user_id: r.user_id, fireAt, title: r.title, names: [], body: r.target > 1 ? `오늘 ${r.log[day] ?? 0}/${r.target}${r.unit}` : '오늘 아직 체크하지 않았습니다.' });
+        due.push({ ids: [r.id], user_id: r.user_id, fireAt, title: r.title, names: [], body: r.weekly ? `이번 주 ${done}/${r.weekly}회` : r.target > 1 ? `오늘 ${r.log[day] ?? 0}/${r.target}${r.unit}` : '오늘 아직 체크하지 않았습니다.' });
       }
     }
   }
