@@ -6,7 +6,16 @@
 <title>오늘도 한칸</title>
 <meta name="description" content="날씨, 건강 루틴, 목표를 매일 챙기는 앱">
 <meta name="theme-color" content="#fcfcfc">
-<meta name="color-scheme" content="light">
+<script>
+// Before the first paint, so a dark screen never flashes white. 설정 → 화면 테마 calls it again.
+(window.applyTheme = () => {
+  let t = 'light'; try { t = localStorage.getItem('wcp:theme') || t; } catch {}
+  if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name="theme-color"]').content = t === 'dark' ? '#111113' : '#fcfcfc';
+})();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', window.applyTheme);
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-v8.png">
@@ -24,6 +33,7 @@
     <svg viewBox="54 90 504 344" aria-hidden="true"><path d="M86 398h100" stroke="#479e4d" stroke-width="56" stroke-linecap="round"/><path d="M256 262h100" stroke="#f5bd42" stroke-width="56" stroke-linecap="round"/><path d="M426 126h100" stroke="#e03a2e" stroke-width="56" stroke-linecap="round"/><g transform="translate(136 361)"><g class="hop-x"><g class="hop-y"><g transform="translate(-84 -88)"><g class="hop-pop"><path d="M19 7L31 12" stroke="#f5bd42" stroke-width="7" stroke-linecap="round"/><circle cx="12" cy="28" r="5" fill="#479e4d"/><path d="M-7 19L-12 31" stroke="#e03a2e" stroke-width="7" stroke-linecap="round"/><circle cx="-28" cy="12" r="5" fill="#3273e7"/><path d="M-19 -7L-31 -12" stroke="#f5bd42" stroke-width="7" stroke-linecap="round"/><circle cx="-12" cy="-28" r="5" fill="#479e4d"/><path d="M7 -19L12 -31" stroke="#e03a2e" stroke-width="7" stroke-linecap="round"/><circle cx="28" cy="-12" r="5" fill="#3273e7"/></g></g><g transform="translate(86 -94)"><g class="hop-pop"><path d="M19 7L31 12" stroke="#479e4d" stroke-width="7" stroke-linecap="round"/><circle cx="12" cy="28" r="5" fill="#e03a2e"/><path d="M-7 19L-12 31" stroke="#3273e7" stroke-width="7" stroke-linecap="round"/><circle cx="-28" cy="12" r="5" fill="#f5bd42"/><path d="M-19 -7L-31 -12" stroke="#479e4d" stroke-width="7" stroke-linecap="round"/><circle cx="-12" cy="-28" r="5" fill="#e03a2e"/><path d="M7 -19L12 -31" stroke="#3273e7" stroke-width="7" stroke-linecap="round"/><circle cx="28" cy="-12" r="5" fill="#f5bd42"/></g></g><g class="hop-joy"><g class="hop-sq"><circle cy="-29" r="29" fill="#3273e7"/></g></g></g></g></g></svg>
     <h1>오늘도 한칸</h1>
     <p>매일매일 나만의 루틴 체크</p>
+    <label class="ask" for="a-name">당신을 뭐라고 부를까요?</label>
   </div>
   <div class="auth-acts" id="authStart">
     <button type="button" class="auth-btn" id="authLogin">이메일로 로그인</button>
@@ -37,6 +47,11 @@
     <div class="auth-msg" id="authMsg" role="status"></div>
     <button type="submit" class="auth-btn" id="authGo">로그인</button>
     <button type="button" class="auth-back" id="authBack">뒤로</button>
+  </form>
+  <form class="auth-acts" id="nameForm" novalidate>
+    <input type="text" id="a-name" maxlength="10" autocomplete="off" enterkeyhint="done" required>
+    <button type="submit" class="auth-btn" id="nameGo">시작하기</button>
+    <button type="button" class="auth-back" id="nameBack">취소</button>
   </form>
 </section>
 

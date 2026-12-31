@@ -6,7 +6,7 @@ import { routines, goals, bySort } from '../db.js';
 import { state } from '../store.js';
 import { closeX } from '../editors.js';
 import { routineGroups, goalRow, openGoals, barEl, openPill, openRoutine, openGoal } from './care.js';
-import { gardenCard } from './garden.js';
+import { userName, gardenCard } from './garden.js';
 import { HOME_PLACE, WMO, ICONS, weatherUrl, hoursOf, compareYesterday, todayTip } from '../weather.js';
 
 const rerender = () => window.dispatchEvent(new Event('planner:render'));
@@ -153,12 +153,11 @@ function openWeather() {
 }
 
 export function renderDashboard() {
-  if (document.activeElement?.id === 'gName') return; // redrawing would break Korean input half way
   const body = $('#dashBody'); body.textContent = '';
   body.className = 'home-grid';
   const t = today(), tStr = ymd(t);
   const hour = new Date().getHours();
-  $('#dashHello').textContent = hour < 12 ? '좋은 아침입니다' : hour < 18 ? '좋은 오후입니다' : '오늘도 수고하셨습니다';
+  $('#dashHello').textContent = (userName() ? `${userName()}님, ` : '') + (hour < 12 ? '좋은 아침이에요' : hour < 18 ? '좋은 오후예요' : '오늘도 수고하셨어요');
   $('#dashDate').textContent = `${t.getFullYear()}년 ${mdLong(t)}`;
   if (!state.loaded) { body.append(el('div', 'empty span2', '불러오는 중…')); return; }
 

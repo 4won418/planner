@@ -3,7 +3,7 @@ import { CLOUD, sb, state, onChange, startLocal, startSession, stopSession, refr
 import { renderDashboard } from './views/dashboard.js';
 import { renderCalendar, wireCalendar } from './views/calendar.js';
 import { openAdd, openGoal, openGoals, goalPct } from './views/care.js';
-import { saveCoins, gardenName } from './views/garden.js';
+import { saveCoins, gardenName, userName, setName } from './views/garden.js';
 import { openSettings } from './views/settings.js';
 
 const VIEWS = ['home', 'calendar'];
@@ -117,12 +117,48 @@ async function onAuth(mode) {
       : await sb.auth.signInWithPassword({ email, password });
     if (res.error) { msg.className = 'auth-msg err'; msg.textContent = authErr(res.error); }
     else if (mode === 'signup' && !res.data.session) msg.textContent = '확인 메일을 보냈습니다. 메일의 링크를 누른 뒤 여기서 로그인하세요.';
-    else msg.textContent = '';
+    else msg.textContent = '불러오는 중…'; // stays until gate() opens the home screen
   } catch (e) { msg.className = 'auth-msg err'; msg.textContent = '서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.'; }
   finally { $('#authGo').disabled = false; }
 }
-const showAuth = () => { $('#main').hidden = true; $('#auth').hidden = false; };
-const showMain = () => { $('#auth').hidden = true; $('#main').hidden = false; };
+// The login screen also covers the home screen: two hops while the app opens, and the question for the user's name.
+// gate() decides when it may go: there must be a name, and it is asked only after a sync, so an existing one is never overwritten.
+const SPLASH_MS = 1800; // .2s + 1.6s, as in styles.css (.splash)
+const cover = () => $('#auth').classList, still = matchMedia('(prefers-reduced-motion: reduce)');
+let splashEnd = 0, renaming = false, opening = null;
+function hop() { cover().add('cover', 'splash'); $('#auth').hidden = false; splashEnd = still.matches ? 0 : performance.now() + SPLASH_MS; }
+function askName() {
+  if ($('#auth').hidden) hop();
+  cover().add('cover', 'naming'); $('#main').inert = true;
+  const input = $('#a-name'); input.value = userName();
+  $('#nameGo').textContent = renaming ? '바꾸기' : '시작하기'; $('#nameGo').disabled = !input.value; $('#nameBack').hidden = !renaming;
+  input.focus();
+}
+function gate() {
+  if ($('#main').hidden || (CLOUD && !state.uid) || renaming) return;
+  const left = splashEnd - performance.now();
+  if (left > 0) { setTimeout(gate, left + 5); return; }
+  if (!userName()) {
+    if (cover().contains('naming')) return;
+    if (state.synced) { askName(); return; }
+    if (!state.syncError && navigator.onLine) return; // still loading
+  }
+  if (!$('#auth').hidden && !opening) openHome();
+}
+function openHome() {
+  if (still.matches) { clearCover(); $('#auth').hidden = true; return; }
+  // The picture stays where it is while the home screen shows through.
+  opening = $('#auth').animate({ opacity: [1, 0] }, { duration: 300, easing: 'ease-in-out', fill: 'forwards' });
+  opening.onfinish = () => { clearCover(); $('#auth').hidden = true; };
+}
+function clearCover() { // back to the plain first login screen
+  opening?.cancel(); opening = null; renaming = false;
+  cover().remove('cover', 'splash', 'naming', 'typing'); $('#authMsg').textContent = '';
+  $('#authStart').hidden = false; $('#authForm').hidden = true;
+  $('#main').inert = false;
+}
+const showAuth = () => { clearCover(); $('#main').hidden = true; $('#auth').hidden = false; };
+const showMain = () => { $('#main').hidden = false; if (!$('#auth').hidden) { cover().add('cover'); $('#main').inert = true; } };
 
 // ---------- boot ----------
 function wire() {
@@ -139,7 +175,15 @@ function wire() {
   $('#authSignup').addEventListener('click', () => authStep('signup'));
   $('#authBack').addEventListener('click', () => authStep(null));
   wireCalendar();
-  onChange(() => { saveCoins(); render(); });
+  onChange(() => { saveCoins(); render(); gate(); });
+  $('#a-name').addEventListener('input', () => { $('#nameGo').disabled = !$('#a-name').value.trim(); });
+  $('#nameForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const name = $('#a-name').value.trim(); if (!name) return;
+    renaming = false; $('#a-name').blur(); setName(name); gate();
+  });
+  $('#nameBack').addEventListener('click', () => { renaming = false; gate(); });
+  window.addEventListener('planner:rename', () => { renaming = true; askName(); });
   window.addEventListener('planner:render', render);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
@@ -150,6 +194,7 @@ function wire() {
 function boot() {
   const h = (location.hash || '').slice(1);
   if (VIEWS.includes(h)) view = h;
+  if (!still.matches) hop();
   wire();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!CLOUD) { showMain(); startLocal(); return; }

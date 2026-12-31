@@ -30,8 +30,9 @@ const streakText = r => { const s = streak(r); return s > 1 ? `${s}${r.weekly ? 
 
 function pillRow(r, slot, date) {
   const on = (r.taken[ymd(date)] || []).includes(slot);
-  const meta = [r.unit, r.note, +date === +today() ? streakText(r) : ''].filter(Boolean);
+  const meta = [r.unit, r.note && el('span', 'how', r.note), +date === +today() ? streakText(r) : ''].filter(Boolean);
   const row = rowOf(r.title, on, meta, () => openPill(r.id));
+  row.classList.add('pill-row');
   row.prepend(checkBtn(on, `${r.title} ${SLOTS.find(s => s[0] === slot)[1]} 복용`, () => { const cur = routines.get(r.id); if (cur) routines.put(toggleTaken(cur, date, slot)); }));
   return row;
 }
