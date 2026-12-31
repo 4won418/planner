@@ -1,11 +1,11 @@
 // node tools/check-rewards.mjs — coins, streak bonus, level and pace rules.
 import assert from 'node:assert';
 import { normRoutine, normGoal } from '../docs/js/model.js';
-import { ITEMS, gardenOf, normGarden, dayCoins, ledgerOf, earned, spent, balance, levelOf, houseOf } from '../docs/js/rewards.js';
+import { ITEMS, WORLDS, bagOf, sceneOf, gardenOf, normGarden, dayCoins, ledgerOf, earned, spent, balance, levelOf, houseOf } from '../docs/js/rewards.js';
 const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const pad = n => String(n).padStart(2, '0'), jan = n => `2027-01-${pad(n)}`;
 assert.deepEqual([[4, 4], [3, 4], [2, 4], [0, 4], [9, 10]].map(([met, total]) => dayCoins({ met, total })), [10, 5, 3, 0, 5]);
-assert.deepEqual(['사원', '보리', '민준', '별', '4WON', '준'.normalize('NFD')].map(gardenOf), ['사원이네 정원', '보리네 정원', '민준이네 정원', '별이네 정원', '4WON네 정원', `${'준'.normalize('NFD')}이네 정원`]);
+assert.deepEqual(['사원', '보리', '민준', '별', '4WON', '준'.normalize('NFD')].map(n => gardenOf(n)), ['사원이네 정원', '보리네 정원', '민준이네 정원', '별이네 정원', '4WON네 정원', `${'준'.normalize('NFD')}이네 정원`]);
 const G = normGarden('g', { started: jan(4) }); // a Monday
 const four = done => ['a', 'b', 'c', 'd'].map((id, i) => normRoutine(id, { created: jan(4), log: Object.fromEntries(Object.entries(done).filter(([, n]) => i < n).map(([k]) => [k, 1])) }));
 const sum = (rs, gs, now, g = G) => earned(ledgerOf(g, rs, gs, D(now)));
@@ -36,7 +36,15 @@ assert.equal(balance(bought, bought.ledger), 10); assert.equal(spent(won), 0); a
 assert.deepEqual(bought.placed, { yard: 'flowers', dog: 'sit' });
 assert.deepEqual([0, 27, 28, 84, 1259, 9999].map(n => levelOf(n).level), [1, 1, 2, 3, 9, 10]);
 assert.deepEqual(levelOf(42), { level: 2, left: 42, rate: .25 });
-assert.deepEqual(levelOf(ITEMS.reduce((n, i) => n + i.price, 0)), { level: 10, left: 0, rate: 1 }); // buying everything reaches the last house
+// buying everything reaches the last level, in the garden and in the aquarium
+for (const w of Object.values(WORLDS)) assert.deepEqual(levelOf(ITEMS.filter(i => w.groups.some(([k]) => k === i.group)).reduce((n, i) => n + i.price, 0)), { level: 10, left: 0, rate: 1 });
+// the aquarium: a new one starts with one fish, everything owned can be in at once, garden items cannot; one purse, two levels
+assert.deepEqual(G.tank, { on: false, owned: [], placed: { nemo: 'nemo' } }); assert.equal(bagOf(G), G);
+const both = normGarden('g', { ...bought, ledger: { 'g:z': 200 }, tank: { on: true, owned: ['starfish', 'octopus', 'tree'], placed: { starfish: 'starfish', octopus: 'octopus', tang: 'tang', tree: 'tree' } } });
+assert.deepEqual(both.tank, { on: true, owned: ['starfish', 'octopus'], placed: { starfish: 'starfish', octopus: 'octopus' } });
+assert.deepEqual([balance(both, both.ledger), spent(both), spent(bagOf(both))], [100, 20, 80]); assert.deepEqual(normGarden('g', both), both);
+assert.deepEqual([1, 3, 10].map(n => sceneOf('tank', n, both.tank.placed, n === 10)).map(s => [s.base, s.items.length]), [['tank1', 2], ['tank2', 2], ['tank10', 3]]);
+assert.equal(gardenOf('사원', 'tank'), '사원이네 어항');
 // the garden name: trimmed, at most ten characters, empty when never set
 assert.deepEqual([undefined, null, ' 보리 ', '가나다라마바사아자차카'].map(name => normGarden('g', { name }).name), ['', '', '보리', '가나다라마바사아자차']);
 // the house changes at 2, 4, 6, 8 and 10 and stays after that

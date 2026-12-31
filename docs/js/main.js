@@ -136,8 +136,11 @@ function askName() {
   if ($('#auth').hidden) hop();
   cover().add('cover', 'naming'); $('#main').inert = true;
   const input = $('#a-name'); input.value = userName();
-  $('#nameGo').textContent = renaming ? '바꾸기' : '시작하기'; $('#nameGo').disabled = !input.value; $('#nameBack').hidden = !renaming;
+  $('#nameGo').textContent = renaming ? '바꾸기' : '다음'; $('#nameGo').disabled = !input.value; $('#nameBack').hidden = !renaming;
   input.focus();
+}
+function askWorld() { // after the first name; both are saved together, so stopping halfway starts over
+  cover().add('picking'); $('#pickTitle').focus();
 }
 function gate() {
   if ($('#main').hidden || (CLOUD && !state.uid) || renaming) return;
@@ -158,7 +161,7 @@ function openHome() {
 }
 function clearCover() { // back to the plain first login screen
   opening?.cancel(); opening = null; renaming = false;
-  cover().remove('cover', 'splash', 'naming', 'typing'); $('#authMsg').textContent = '';
+  cover().remove('cover', 'splash', 'naming', 'picking', 'typing'); $('#authMsg').textContent = '';
   $('#authStart').hidden = false; $('#authForm').hidden = true;
   $('#main').inert = false;
 }
@@ -186,8 +189,17 @@ function wire() {
   $('#nameForm').addEventListener('submit', e => {
     e.preventDefault();
     const name = $('#a-name').value.trim(); if (!name) return;
-    renaming = false; $('#a-name').blur(); setName(name); gate();
+    $('#a-name').blur();
+    if (!renaming) { askWorld(); return; }
+    renaming = false; setName(name); gate();
   });
+  $('#pickForm').addEventListener('change', () => { $('#pickGo').disabled = false; });
+  $('#pickForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const world = new FormData(e.target).get('world'); if (!world) return;
+    setName($('#a-name').value.trim(), world === 'tank'); gate();
+  });
+  $('#pickBack').addEventListener('click', () => { cover().remove('picking'); $('#a-name').focus(); });
   $('#nameBack').addEventListener('click', () => { renaming = false; gate(); });
   window.addEventListener('planner:rename', () => { renaming = true; askName(); });
   window.addEventListener('planner:render', render);

@@ -202,6 +202,10 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
 .auth[hidden], .auth-acts[hidden] { display: none; }
 .auth.cover { position: fixed; inset: 0; z-index: 100; background: var(--bg); box-shadow: 0 0 0 100vmax var(--bg); }  .splash:not(.naming) .auth-acts { visibility: hidden; }
 .auth:not(.naming) :is(#nameForm, .ask), .naming :is(#authStart, #authForm, .auth-hero h1, .auth-hero p) { display: none; }  .ask { font-size: 1.75rem; font-weight: 500; letter-spacing: -.02em; }  .auth #a-name { text-align: center; }
+.auth:not(.picking) #pickForm, .picking :is(.auth-hero, #nameForm) { display: none; }
+#pickForm { flex: 1; display: flex; flex-direction: column; gap: 10px; }  #pickForm h1 { margin: clamp(16px, 9dvh, 84px) 0 clamp(20px, 5dvh, 44px); text-align: center; font-size: 1.75rem; font-weight: 500; letter-spacing: -.02em; outline: none; }
+.picks { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: auto; }  .pick { position: relative; border-radius: 24px; background: var(--fill); padding: 5px 5px 16px; text-align: center; cursor: pointer; }  .pick img { display: block; width: 100%; aspect-ratio: 1 / 1.12; object-fit: cover; border-radius: 20px; }
+.pick b { display: block; margin-top: 12px; font-size: 1.15rem; font-weight: 600; }  .pick:has(:checked) { box-shadow: 0 0 0 2.5px var(--accent); }  .pick:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 5px; }
 .auth-hero { flex: 1; display: grid; align-content: center; justify-items: center; gap: 30px; }
 .auth-hero svg { width: 72%; }  .auth-hero h1 { margin: 0; font-size: 2.1rem; font-weight: 500; letter-spacing: -.02em; }  .auth-hero p { margin: -20px 0 0; font-size: 1.08rem; color: var(--muted); }
 .auth-acts { display: grid; gap: 10px; }

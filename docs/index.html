@@ -55,6 +55,15 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', window.app
     <button type="submit" class="auth-btn" id="nameGo">시작하기</button>
     <button type="button" class="auth-back" id="nameBack">취소</button>
   </form>
+  <form id="pickForm" novalidate>
+    <h1 id="pickTitle" tabindex="-1">무엇을 키워볼까요?</h1>
+    <div class="picks" role="radiogroup" aria-labelledby="pickTitle">
+      <label class="pick"><input type="radio" class="sr" name="world" value="garden"><img src="garden/pick-garden.webp" alt="" loading="lazy"><b>정원</b></label>
+      <label class="pick"><input type="radio" class="sr" name="world" value="tank"><img src="garden/pick-tank.webp" alt="" loading="lazy"><b>어항</b></label>
+    </div>
+    <button type="submit" class="auth-btn" id="pickGo" disabled>시작하기</button>
+    <button type="button" class="auth-back" id="pickBack">뒤로</button>
+  </form>
 </section>
 
 <div class="shell" id="main" hidden>

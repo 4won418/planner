@@ -3,7 +3,11 @@
 import { okDate, ymd, today, parse, addDays, weekStart, weekEnd } from './dates.js';
 import { dayRate, weeklyOn, weekCount } from './model.js';
 
-export const GROUPS = [['dog', '강아지'], ['tree', '나무'], ['side', '왼쪽 자리'], ['yard', '앞마당'], ['path', '길']];
+// What can be grown. In the garden each group is one place; in the aquarium everything bought can be in at once.
+export const WORLDS = {
+  garden: { name: '정원', first: { dog: 'sit' }, groups: [['dog', '강아지'], ['tree', '나무'], ['side', '왼쪽 자리'], ['yard', '앞마당'], ['path', '길']], words: { put: '정원에 놓기', buy: '사서 놓기', on: '놓음', off: '치우기' } },
+  tank: { name: '어항', first: { nemo: 'nemo' }, groups: [['fish', '물고기'], ['friend', '바다 친구'], ['weed', '해초'], ['floor', '바닥'], ['octopus', '문어']], words: { put: '어항에 넣기', buy: '사서 넣기', on: '넣음', off: '빼기' } },
+};
 // box: left, top, width, height in % of the scene; z: what stands in front
 export const ITEMS = [
   { id: 'sit', group: 'dog', name: '앉은 모습', price: 0, z: 7, box: [50.77, 48.249, 16.86, 27.209] },
@@ -16,7 +20,19 @@ export const ITEMS = [
   { id: 'flowers', group: 'yard', name: '꽃밭', price: 20, z: 6, box: [24.363, 59.305, 22.674, 13.953] },
   { id: 'pond', group: 'yard', name: '연못', price: 350, z: 5, box: [24.433, 59.951, 24.535, 12.907] },
   { id: 'path', group: 'path', name: '돌길', price: 60, z: 3, box: [38.26, 55.019, 21.279, 23.14] },
+  { id: 'nemo', group: 'fish', name: '흰동가리', price: 0, z: 7, box: [43.98, 49.43, 13.86, 10.23] },
+  { id: 'tang', group: 'fish', name: '블루탱', price: 150, z: 6, box: [15.91, 40.23, 12.73, 8.3] },
+  { id: 'puffer', group: 'fish', name: '복어', price: 200, z: 6, box: [71.36, 36.82, 11.82, 10.11] },
+  { id: 'school', group: 'friend', name: '노랑 물고기 떼', price: 120, z: 5, box: [57.27, 34.89, 12.73, 3.86] },
+  { id: 'turtle', group: 'friend', name: '아기 거북', price: 250, z: 5, box: [29.77, 32.05, 15, 9.09] },
+  { id: 'seaweed', group: 'weed', name: '해초', price: 40, z: 2, box: [14.2, 43.41, 14.66, 21.93] },
+  { id: 'coral', group: 'weed', name: '산호', price: 90, z: 4, box: [73.98, 49.77, 11.02, 15.23] },
+  { id: 'starfish', group: 'floor', name: '불가사리와 조개', price: 20, z: 8, box: [57.16, 65.34, 14.77, 9.09] },
+  { id: 'seahorse', group: 'floor', name: '해마', price: 350, z: 6, box: [66.36, 49.89, 7.84, 12.73] },
+  { id: 'octopus', group: 'octopus', name: '문어', price: 60, z: 7, box: [30.57, 60.23, 12.95, 12.84] },
 ];
+const inWorld = (w, i) => WORLDS[w].groups.some(([k]) => k === i.group);
+export const placeOf = i => inWorld('tank', i) ? i.id : i.group;
 const WINDOW = [54.883, 44.727, 6.445, 7.227];
 // The house grows with the level; win: where its lit window goes.
 const HOUSES = [
@@ -24,7 +40,10 @@ const HOUSES = [
   { from: 6, id: 'house6', win: [54.86, 42.43, 7.22, 8.09] }, { from: 8, id: 'house8', win: [55.27, 44.78, 6.445, 7.227] }, { from: 10, id: 'house10', win: [55.27, 44.78, 6.445, 7.227] },
 ];
 export const houseOf = level => HOUSES.findLast(h => h.from <= level);
-export const lightOf = level => ({ id: 'light', name: '켜진 창문', z: 2, box: houseOf(level).win });
+const baseOf = (w, level) => w === 'tank' ? 'tank' + houseOf(level).from : houseOf(level).id; // the reef grows at the same levels
+// shown on a day with everything done
+const lightOf = (w, level) => w === 'tank' ? { id: 'bubbles', name: '공기 방울', z: 8, box: [42.39, 26.7, 9.55, 19.89] } : { id: 'light', name: '켜진 창문', z: 2, box: houseOf(level).win };
+export const sceneOf = (w, level, placed, done) => ({ base: baseOf(w, level), items: [...Object.values(placed).map(itemOf), ...(done ? [lightOf(w, level)] : [])] });
 export const itemOf = id => ITEMS.find(i => i.id === id);
 export const owns = (g, id) => itemOf(id).price === 0 || g.owned.includes(id);
 
@@ -32,12 +51,18 @@ const FULL = 10, PART_MAX = 5, WEEK = 10, STREAK = 10, GOAL = 30, GOAL_DAYS = 7;
 const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
 // shortcut: one row per person, last write wins; two devices buying offline at once keep one purchase.
 // 보리네, 사원이네: a last Hangul letter with a final consonant takes 이네.
-export const gardenOf = name => { const c = name.normalize('NFC').charCodeAt(name.normalize('NFC').length - 1) - 0xAC00; return `${name}${c >= 0 && c < 11172 && c % 28 ? '이네' : '네'} 정원`; };
+export const gardenOf = (name, w = 'garden') => { const c = name.normalize('NFC').charCodeAt(name.normalize('NFC').length - 1) - 0xAC00; return `${name}${c >= 0 && c < 11172 && c % 28 ? '이네' : '네'} ${WORLDS[w].name}`; };
+function normBag(w, d) {
+  const owned = [...new Set((Array.isArray(d.owned) ? d.owned : []).filter(x => itemOf(x) && inWorld(w, itemOf(x))))];
+  const placed = Object.fromEntries(Object.entries(obj(d.placed || WORLDS[w].first)).filter(([k, x]) => itemOf(x) && inWorld(w, itemOf(x)) && placeOf(itemOf(x)) === k && owns({ owned }, x)));
+  return { owned, placed };
+}
+export const worldOf = g => g.tank.on ? 'tank' : 'garden';
+export const bagOf = g => g.tank.on ? g.tank : g; // what is owned and placed in the one shown now
 export function normGarden(id, d = {}) {
-  const owned = [...new Set((Array.isArray(d.owned) ? d.owned : []).filter(x => itemOf(x)))];
-  const placed = Object.fromEntries(Object.entries(obj(d.placed || { dog: 'sit' })).filter(([k, x]) => itemOf(x) && itemOf(x).group === k && owns({ owned }, x)));
+  const tank = obj(d.tank);
   return {
-    id, owned, placed, name: String(d.name || '').trim().slice(0, 10),
+    id, ...normBag('garden', d), tank: { on: tank.on === true, ...normBag('tank', tank) }, name: String(d.name || '').trim().slice(0, 10),
     ledger: Object.fromEntries(Object.entries(obj(d.ledger)).filter(([, n]) => Number(n) >= 0).map(([k, n]) => [k, Number(n)])),
     started: okDate(d.started) ? d.started : ymd(today()),
   };
@@ -75,10 +100,10 @@ export function earned(ledger) {
   });
   return sum;
 }
-export const spent = g => g.owned.reduce((n, id) => n + itemOf(id).price, 0);
-export const balance = (g, ledger) => Math.max(0, earned(ledger) - spent(g));
+export const spent = bag => bag.owned.reduce((n, id) => n + itemOf(id).price, 0);
+export const balance = (g, ledger) => Math.max(0, earned(ledger) - spent(g) - spent(g.tank)); // one purse for both
 
-// coins spent in all to reach level n: 0, 28, 84, 168, 280 … 1260; everything in the shop costs 1280
+// coins spent in all to reach level n: 0, 28, 84, 168, 280 … 1260; everything in either shop costs 1280
 const levelFrom = n => 14 * n * (n - 1);
 const TOP = HOUSES.at(-1).from; // shortcut: the last house is the last level, raise it when more items are sold
 export function levelOf(total) {

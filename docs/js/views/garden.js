@@ -1,8 +1,8 @@
-// The garden on 홈 and its 꾸미기 dialog: preview an item, buy it with coins, place it or put it away.
+// The garden or aquarium on 홈 and its 꾸미기 dialog: preview an item, buy it with coins, place it or put it away.
 import { $, el, btn } from '../ui.js';
 import { today, ymd } from '../dates.js';
 import { dayRate, weeklyOn } from '../model.js';
-import { GROUPS, ITEMS, houseOf, lightOf, itemOf, owns, gardenOf, normGarden, ledgerOf, spent, balance, levelOf } from '../rewards.js';
+import { WORLDS, ITEMS, sceneOf, itemOf, placeOf, owns, gardenOf, worldOf, bagOf, normGarden, ledgerOf, spent, balance, levelOf } from '../rewards.js';
 import { routines, goals, garden } from '../db.js';
 import { state } from '../store.js';
 import { barEl } from './care.js';
@@ -28,14 +28,13 @@ function layer(item, cls) {
   Object.assign(i.style, { left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%`, zIndex: item.z });
   return i;
 }
-function sceneCard(g, coins, level, freshId) {
+function sceneCard(w, placed, coins, level, freshId) {
   const t = today(), day = dayRate(routines.all().filter(r => !weeklyOn(r, t)), t);
-  const items = Object.values(g.placed).map(itemOf);
-  if (day.total && day.met === day.total) items.push(lightOf(level));
+  const { base: pic, items } = sceneOf(w, level, placed, day.total && day.met === day.total);
   const card = el('div', 'garden'), scene = el('div', 'scene'), base = el('img', 'base');
-  base.src = `garden/${houseOf(level).id}.webp`; base.alt = ''; base.decoding = 'sync';
+  base.src = `garden/${pic}.webp`; base.alt = ''; base.decoding = 'sync';
   scene.setAttribute('role', 'img');
-  scene.setAttribute('aria-label', ['정원', ...items.map(i => i.name)].join(', '));
+  scene.setAttribute('aria-label', [WORLDS[w].name, ...items.map(i => i.name)].join(', '));
   scene.append(base, ...items.map(i => layer(i, i.id === freshId ? 'drop' : null)));
   const lv = el('div', 'g-chip g-lv'); lv.append(el('b', null, `Lv.${level}`));
   const c = el('div', 'g-chip g-coin'); c.append(el('i', 'coin'), String(coins)); c.setAttribute('aria-label', `코인 ${coins}`); c.setAttribute('role', 'img');
@@ -44,13 +43,14 @@ function sceneCard(g, coins, level, freshId) {
 }
 
 export const userName = () => current().name;
-export const gardenName = () => userName() ? gardenOf(userName()) : '오늘도 한칸';
+export const gardenName = () => userName() ? gardenOf(userName(), worldOf(current())) : '오늘도 한칸';
 
-export const setName = name => garden.put(normGarden(rowId(), { ...current(), name }));
+export const showsTank = () => current().tank.on;
+export const setName = (name, on = showsTank()) => garden.put(normGarden(rowId(), { ...current(), name, tank: { ...current().tank, on } }));
 
 export function gardenCard() {
-  const g = current(), ledger = ledgerNow(g), lv = levelOf(spent(g));
-  const card = sceneCard(g, balance(g, ledger), lv.level);
+  const g = current(), ledger = ledgerNow(g), bag = bagOf(g), lv = levelOf(spent(bag));
+  const card = sceneCard(worldOf(g), bag.placed, balance(g, ledger), lv.level);
   const foot = el('div', 'g-foot'), d = el('div');
   d.append(barEl(`${lv.rate * 100}%`), el('small', null, lv.left ? `${lv.left}코인 더 쓰면 다음 레벨` : '최고 레벨'));
   foot.append(d, btn('g-btn', '꾸미기', openGarden)); card.append(foot);
@@ -59,41 +59,44 @@ export function gardenCard() {
 
 function openGarden() {
   const d = $('#sheet'), box = el('div', 'deco');
-  let tab = 'dog', pick = current().placed.dog || null, scrollX = 0;
+  const w = worldOf(current()), { groups, words } = WORLDS[w], bagNow = g => w === 'tank' ? g.tank : g;
+  const inTab = k => ITEMS.filter(i => i.group === k), placedIn = k => inTab(k).find(i => bagNow(current()).placed[placeOf(i)] === i.id)?.id || null;
+  let tab = groups[0][0], pick = placedIn(tab), scrollX = 0;
   const paint = () => {
     if (!d.open || !box.isConnected) { repaint = null; return; }
-    const g = current(), coins = balance(g, ledgerNow(g)), item = pick && itemOf(pick);
-    const has = item && owns(g, pick), on = item && g.placed[item.group] === pick, short = item && !has ? item.price - coins : 0;
-    const view = item ? { ...g, placed: { ...g.placed, [item.group]: pick } } : g;
+    const g = current(), bag = bagNow(g), coins = balance(g, ledgerNow(g)), item = pick && itemOf(pick);
+    const has = item && owns(bag, pick), on = item && bag.placed[placeOf(item)] === pick, short = item && !has ? item.price - coins : 0;
+    const view = item ? { ...bag.placed, [placeOf(item)]: pick } : bag.placed;
     const focus = box.contains(document.activeElement) && document.activeElement.dataset.k;
     const top = d.scrollTop;
     box.textContent = '';
     const tabs = el('div', 'g-tabs');
-    GROUPS.forEach(([k, label]) => {
-      const b = btn('chip', label, () => { scrollX = tabs.scrollLeft; tab = k; pick = current().placed[k] || null; paint(); });
+    groups.forEach(([k, label]) => {
+      const b = btn('chip', label, () => { scrollX = tabs.scrollLeft; tab = k; pick = placedIn(k); paint(); });
       b.setAttribute('aria-pressed', String(k === tab)); b.dataset.k = 'tab-' + k; tabs.append(b);
     });
     const goods = el('div', 'goods');
-    ITEMS.filter(i => i.group === tab).forEach(i => {
+    inTab(tab).forEach(i => {
       const b = btn('good', '', () => { pick = i.id; paint(); }), img = el('img');
       img.src = `garden/${i.id}-thumb.webp`; img.alt = ''; img.decoding = 'sync';
       const s = el('span');
-      if (g.placed[tab] === i.id) { s.className = 'on'; s.textContent = '놓음'; }
-      else if (owns(g, i.id)) s.textContent = '보유';
+      if (bag.placed[placeOf(i)] === i.id) { s.className = 'on'; s.textContent = words.on; }
+      else if (owns(bag, i.id)) s.textContent = '보유';
       else s.append(el('i', 'coin'), String(i.price));
       b.append(img, i.name, s); b.setAttribute('aria-pressed', String(i.id === pick)); b.dataset.k = i.id; goods.append(b);
     });
-    const label = !item ? '넣을 것을 골라 주세요' : on ? '치우기' : has ? '정원에 놓기' : !state.synced ? '연결되면 살 수 있습니다' : short > 0 ? `${short}코인 더 필요` : `${item.price}코인으로 사서 놓기`;
+    const label = !item ? '넣을 것을 골라 주세요' : on ? words.off : has ? words.put : !state.synced ? '연결되면 살 수 있습니다' : short > 0 ? `${short}코인 더 필요` : `${item.price}코인으로 ${words.buy}`;
     const act = btn('g-btn', label, () => {
-      const placed = { ...g.placed };
-      if (on) { delete placed[item.group]; pick = null; } else placed[item.group] = pick;
-      garden.put(normGarden(g.id, { ...g, owned: has || on ? g.owned : [...g.owned, item.id], placed }));
+      const placed = { ...bag.placed }, k = placeOf(item);
+      if (on) { delete placed[k]; pick = null; } else placed[k] = pick;
+      const next = { owned: has || on ? bag.owned : [...bag.owned, item.id], placed };
+      garden.put(normGarden(g.id, { ...g, ...(w === 'tank' ? { tank: { ...g.tank, ...next } } : next) }));
       paint();
     });
     act.dataset.k = 'act'; act.disabled = !item || (!has && (short > 0 || !state.synced));
     const foot = el('div', 'g-act'); foot.append(act);
     const head = el('h2', null, '꾸미기');
-    box.append(head, sceneCard(view, coins, levelOf(spent(g)).level, item && !on ? pick : null), tabs, goods, foot);
+    box.append(head, sceneCard(w, view, coins, levelOf(spent(bag)).level, item && !on ? pick : null), tabs, goods, foot);
     tabs.scrollLeft = scrollX; d.scrollTop = top;
     if (focus) { const f = box.querySelector(`[data-k="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
   };

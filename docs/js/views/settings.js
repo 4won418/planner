@@ -3,7 +3,7 @@ import { $, el, btn } from '../ui.js';
 import { ymd, today, newId } from '../dates.js';
 import { CLOUD, sb, state, config, invoke } from '../store.js';
 import { close, field, input } from '../editors.js';
-import { userName } from './garden.js';
+import { userName, setName, showsTank } from './garden.js';
 import { routines, goals, garden } from '../db.js';
 import { normRoutine, normGoal } from '../model.js';
 
@@ -104,14 +104,24 @@ function pushPage(box) {
   paint();
 }
 
-function themePage(box) {
-  const now = localStorage.getItem('wcp:theme') || 'light', list = el('div', 'set-pick'); list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-label', '화면 테마');
-  [['light', '밝게'], ['dark', '어둡게'], ['auto', '기기 설정에 맞추기']].forEach(([v, label]) => {
-    const l = el('label', null, label), i = input('theme-' + v, 'radio', v, { name: 'theme' }); i.checked = v === now;
-    i.addEventListener('change', () => { localStorage.setItem('wcp:theme', v); window.applyTheme(); });
+function radios(name, title, options, now, onPick) {
+  const list = el('div', 'set-pick'); list.setAttribute('role', 'radiogroup'); list.setAttribute('aria-label', title);
+  options.forEach(([v, label]) => {
+    const l = el('label', null, label), i = input(name + '-' + v, 'radio', v, { name }); i.checked = v === now;
+    i.addEventListener('change', () => onPick(v));
     l.append(i); list.append(l);
   });
+  return list;
+}
+function themePage(box) {
+  box.append(radios('theme', '화면 테마', [['light', '밝게'], ['dark', '어둡게'], ['auto', '기기 설정에 맞추기']], localStorage.getItem('wcp:theme') || 'light', v => { localStorage.setItem('wcp:theme', v); window.applyTheme(); }));
+}
+function worldPage(box) {
+  const list = radios('world', '키우기', [['garden', '정원'], ['tank', '어항']], showsTank() ? 'tank' : 'garden', v => setName(userName(), v === 'tank'));
   box.append(list);
+  if (state.synced) return; // changing it with old data could undo a purchase made on another device
+  list.querySelectorAll('input').forEach(i => { i.disabled = true; });
+  box.append(para('인터넷에 연결되면 바꿀 수 있습니다.'));
 }
 
 function installPage(box) {
@@ -142,13 +152,14 @@ const ICON = {
   lock: '<path d="M7.5 10.5V8a4.5 4.5 0 0 1 9 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="4.5" y="10" width="15" height="11" rx="3"/>',
   bell: '<path d="M12 2.8a6.2 6.2 0 0 0-6.2 6.2c0 4.5-1.3 6-2.3 7.3-.5.7 0 1.7.9 1.7h15.2c.9 0 1.4-1 .9-1.7-1-1.3-2.3-2.8-2.3-7.3A6.2 6.2 0 0 0 12 2.8z"/><path d="M9.3 19.5a2.8 2.8 0 0 0 5.4 0z"/>',
   sun: '<circle cx="12" cy="12" r="4.6"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  leaf: '<path d="M12.9 21v-6.2c4.9.2 8-2.6 8.1-8.3-4.7-.2-7.5 1.7-8.5 5.2C11.6 7.2 8.5 4.5 3 4.7c0 6.2 3.2 9.3 8.1 9.3v7z"/>',
   phone: '<path d="M8.5 2h7A2.5 2.5 0 0 1 18 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-7A2.5 2.5 0 0 1 6 19.5v-15A2.5 2.5 0 0 1 8.5 2zm2 16.2v1.6h3v-1.6z"/>',
   box: '<rect x="2.8" y="3.8" width="18.4" height="5" rx="1.8"/><path d="M4.3 10.3h15.4v7.9a2.8 2.8 0 0 1-2.8 2.8H7.1a2.8 2.8 0 0 1-2.8-2.8zm5.2 2.4v1.9h5v-1.9z" fill-rule="evenodd"/>',
   code: '<path d="M8.3 6.5 2.8 12l5.5 5.5M15.7 6.5l5.5 5.5-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 const MENU = [
   ['내 정보', [['계정 정보', 'user', 'blue', accountPage], CLOUD && ['비밀번호 변경', 'lock', 'green', passwordPage]]],
-  ['앱 사용', [CLOUD && ['알림 설정', 'bell', 'amber', pushPage], ['화면 테마', 'sun', 'violet', themePage], ['앱 설치', 'phone', 'teal', installPage]]],
+  ['앱 사용', [CLOUD && ['알림 설정', 'bell', 'amber', pushPage], ['키우기', 'leaf', 'green', worldPage], ['화면 테마', 'sun', 'violet', themePage], ['앱 설치', 'phone', 'teal', installPage]]],
   ['데이터', [['백업', 'box', 'orange', backupPage]]],
   ['앱 정보', [['개발자 정보', 'code', 'slate', aboutPage]]],
 ];
