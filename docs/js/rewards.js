@@ -5,14 +5,11 @@ import { dayRate, weeklyOn, weekCount } from './model.js';
 
 // What can be grown. In the garden each group is one place; in the aquarium everything bought can be in at once.
 export const WORLDS = {
-  garden: { name: '정원', first: { dog: 'sit' }, groups: [['dog', '강아지'], ['tree', '나무'], ['side', '왼쪽 자리'], ['yard', '앞마당'], ['path', '길']], words: { put: '정원에 놓기', buy: '사서 놓기', on: '놓음', off: '치우기' } },
-  tank: { name: '어항', first: { nemo: 'nemo' }, groups: [['fish', '물고기'], ['friend', '바다 친구'], ['weed', '해초'], ['floor', '바닥'], ['octopus', '문어']], words: { put: '어항에 넣기', buy: '사서 넣기', on: '넣음', off: '빼기' } },
+  garden: { name: '정원', step: 10, first: {}, groups: [['tree', '나무'], ['side', '왼쪽 자리'], ['yard', '앞마당'], ['path', '길']], words: { put: '정원에 놓기', buy: '사서 놓기', on: '놓음', off: '치우기' } },
+  tank: { name: '어항', step: 14, first: { nemo: 'nemo' }, groups: [['fish', '물고기'], ['friend', '바다 친구'], ['weed', '해초'], ['floor', '바닥'], ['octopus', '문어']], words: { put: '어항에 넣기', buy: '사서 넣기', on: '넣음', off: '빼기' } },
 };
 // box: left, top, width, height in % of the scene; z: what stands in front
 export const ITEMS = [
-  { id: 'sit', group: 'dog', name: '앉은 모습', price: 0, z: 7, box: [50.77, 48.249, 16.86, 27.209] },
-  { id: 'scarf', group: 'dog', name: '파란 스카프', price: 150, z: 7, box: [50.305, 47.319, 17.791, 28.14] },
-  { id: 'sleep', group: 'dog', name: '낮잠', price: 200, z: 7, box: [46.219, 57.019, 26.163, 18.14] },
   { id: 'tree', group: 'tree', name: '둥근 나무', price: 120, z: 4, box: [61.912, 41.293, 16.977, 25.465] },
   { id: 'blossom', group: 'tree', name: '벚나무', price: 250, z: 4, box: [58.64, 40.712, 18.721, 26.047] },
   { id: 'post', group: 'side', name: '우체통', price: 40, z: 4, box: [29.533, 51.321, 9.535, 13.837] },
@@ -103,13 +100,13 @@ export function earned(ledger) {
 export const spent = bag => bag.owned.reduce((n, id) => n + itemOf(id).price, 0);
 export const balance = (g, ledger) => Math.max(0, earned(ledger) - spent(g) - spent(g.tank)); // one purse for both
 
-// coins spent in all to reach level n: 0, 28, 84, 168, 280 … 1260; everything in either shop costs 1280
-const levelFrom = n => 14 * n * (n - 1);
+// coins spent to reach level n: garden 0, 20, 60, 120, 200 … 900 of 930 in its shop; aquarium 0, 28, 84, 168, 280 … 1260 of 1280
+const levelFrom = (w, n) => WORLDS[w].step * n * (n - 1);
 const TOP = HOUSES.at(-1).from; // shortcut: the last house is the last level, raise it when more items are sold
-export function levelOf(total) {
+export function levelOf(w, total) {
   let level = 1;
-  while (level < TOP && levelFrom(level + 1) <= total) level++;
+  while (level < TOP && levelFrom(w, level + 1) <= total) level++;
   if (level === TOP) return { level, left: 0, rate: 1 };
-  const from = levelFrom(level), to = levelFrom(level + 1);
+  const from = levelFrom(w, level), to = levelFrom(w, level + 1);
   return { level, left: to - total, rate: (total - from) / (to - from) };
 }

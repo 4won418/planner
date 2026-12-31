@@ -6,6 +6,7 @@ import { WORLDS, ITEMS, sceneOf, itemOf, placeOf, owns, gardenOf, worldOf, bagOf
 import { routines, goals, garden } from '../db.js';
 import { state } from '../store.js';
 import { barEl } from './care.js';
+import { dogEl } from '../dog.js';
 import { closeX, close } from '../editors.js';
 
 const rowId = () => `garden-${state.uid || 'local'}`;
@@ -21,11 +22,20 @@ export function saveCoins() {
   if (!garden.get(g.id) || flat(ledger) !== flat(g.ledger)) garden.put(normGarden(g.id, { ...g, ledger }));
 }
 
+// Small endless movements (styles.css, g-…): name and seconds.
+const MOVES = {
+  tree: ['sway', 7], blossom: ['sway', 8],
+  nemo: ['swim', 9], tang: ['swim', 11], puffer: ['swim', 13], school: ['swim', 8], turtle: ['swim', 15], seahorse: ['bob', 6], octopus: ['breathe', 3.5], seaweed: ['sway', 5], bubbles: ['rise', 5],
+};
 function layer(item, cls) {
   const i = el('img', cls);
   i.src = `garden/${item.id}.webp`; i.alt = ''; i.decoding = 'sync';
   const [left, top, width, height] = item.box;
   Object.assign(i.style, { left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%`, zIndex: item.z });
+  if (!cls && MOVES[item.id]) {
+    const [name, sec] = MOVES[item.id];
+    i.className = 'mv'; i.style.setProperty('--mv', `g-${name} ${sec}s ${-performance.now() / 1000}s`); // one clock, so a redraw goes on where it was
+  }
   return i;
 }
 function sceneCard(w, placed, coins, level, freshId) {
@@ -34,8 +44,9 @@ function sceneCard(w, placed, coins, level, freshId) {
   const card = el('div', 'garden'), scene = el('div', 'scene'), base = el('img', 'base');
   base.src = `garden/${pic}.webp`; base.alt = ''; base.decoding = 'sync';
   scene.setAttribute('role', 'img');
-  scene.setAttribute('aria-label', [WORLDS[w].name, ...items.map(i => i.name)].join(', '));
+  scene.setAttribute('aria-label', [WORLDS[w].name, ...(w === 'garden' ? ['강아지'] : []), ...items.map(i => i.name)].join(', '));
   scene.append(base, ...items.map(i => layer(i, i.id === freshId ? 'drop' : null)));
+  if (w === 'garden') scene.append(dogEl());
   const lv = el('div', 'g-chip g-lv'); lv.append(el('b', null, `Lv.${level}`));
   const c = el('div', 'g-chip g-coin'); c.append(el('i', 'coin'), String(coins)); c.setAttribute('aria-label', `코인 ${coins}`); c.setAttribute('role', 'img');
   card.append(scene, lv, c);
@@ -49,7 +60,7 @@ export const showsTank = () => current().tank.on;
 export const setName = (name, on = showsTank()) => garden.put(normGarden(rowId(), { ...current(), name, tank: { ...current().tank, on } }));
 
 export function gardenCard() {
-  const g = current(), ledger = ledgerNow(g), bag = bagOf(g), lv = levelOf(spent(bag));
+  const g = current(), ledger = ledgerNow(g), bag = bagOf(g), lv = levelOf(worldOf(g), spent(bag));
   const card = sceneCard(worldOf(g), bag.placed, balance(g, ledger), lv.level);
   const foot = el('div', 'g-foot'), d = el('div');
   d.append(barEl(`${lv.rate * 100}%`), el('small', null, lv.left ? `${lv.left}코인 더 쓰면 다음 레벨` : '최고 레벨'));
@@ -96,7 +107,7 @@ function openGarden() {
     act.dataset.k = 'act'; act.disabled = !item || (!has && (short > 0 || !state.synced));
     const foot = el('div', 'g-act'); foot.append(act);
     const head = el('h2', null, '꾸미기');
-    box.append(head, sceneCard(w, view, coins, levelOf(spent(bag)).level, item && !on ? pick : null), tabs, goods, foot);
+    box.append(head, sceneCard(w, view, coins, levelOf(w, spent(bag)).level, item && !on ? pick : null), tabs, goods, foot);
     tabs.scrollLeft = scrollX; d.scrollTop = top;
     if (focus) { const f = box.querySelector(`[data-k="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
   };
