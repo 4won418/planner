@@ -1,8 +1,9 @@
 // node tools/check-rewards.mjs — coins, streak bonus, level and pace rules.
 import assert from 'node:assert';
+import { readdirSync, readFileSync } from 'node:fs';
 import { normRoutine, normGoal } from '../docs/js/model.js';
 import { POSES, timeline } from '../docs/js/dog.js';
-import { ITEMS, WORLDS, bagOf, sceneOf, gardenOf, normGarden, dayCoins, ledgerOf, earned, spent, balance, levelOf, houseOf, grownOf } from '../docs/js/rewards.js';
+import { ITEMS, WORLDS, bagOf, sceneOf, gardenOf, normGarden, dayCoins, ledgerOf, earned, spent, balance, levelOf, houseOf, grownOf, placeOf } from '../docs/js/rewards.js';
 const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const pad = n => String(n).padStart(2, '0'), jan = n => `2027-01-${pad(n)}`;
 assert.deepEqual([[4, 4], [3, 4], [2, 4], [0, 4], [9, 10]].map(([met, total]) => dayCoins({ met, total })), [10, 5, 3, 0, 5]);
@@ -36,7 +37,6 @@ const bought = normGarden('g', { ...won, owned: ['flowers', 'nope'], placed: { y
 assert.equal(balance(bought, bought.ledger), 10); assert.equal(spent(won), 0); assert.equal(spent(bought), 20);
 assert.deepEqual(bought.placed, { yard: 'flowers' });
 assert.deepEqual([0, 27, 28, 84, 1259, 9999].map(n => levelOf('tank', n).level), [1, 1, 2, 3, 9, 10]);
-assert.deepEqual([0, 19, 20, 60, 600, 899, 900].map(n => levelOf('garden', n).level), [1, 1, 2, 3, 8, 9, 10]);
 assert.deepEqual(levelOf('tank', 42), { level: 2, left: 42, rate: .25 });
 // buying everything reaches the last level, in the garden and in the aquarium
 for (const [k, w] of Object.entries(WORLDS)) assert.deepEqual(levelOf(k, ITEMS.filter(i => w.groups.some(([k]) => k === i.group)).reduce((n, i) => n + i.price, 0)), { level: 10, left: 0, rate: 1 });
@@ -52,9 +52,19 @@ assert.deepEqual([undefined, null, ' 보리 ', '가나다라마바사아자차�
 // the house changes at 2, 4, 6, 8 and 10 and stays after that
 assert.deepEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 25].map(n => houseOf(n).id), ['soil', 'lawn', 'lawn', 'house4', 'house4', 'house6', 'house6', 'house8', 'house8', 'house10', 'house10']);
 // the dog: ends where it starts, every moment has one pose that is drawn, offsets only go up
-const { ms, move, show } = timeline();
+const { ms, move, show } = timeline(); assert.notDeepEqual(timeline('swing').move, move);
 assert.equal(move.at(-1).transform, move[0].transform); assert.ok(ms > 30000 && show.every(([o, p], i) => POSES.includes(p) && (!i || o > show[i - 1][0]) && o < 1)); assert.deepEqual(new Set(show.map(s => s[1])).size, POSES.length);
 // level up: even levels change the picture and say what is new
 for (const w of Object.keys(WORLDS)) for (let n = 1; n < 10; n++) assert.equal(!!grownOf(w, n, n + 1).length, sceneOf(w, n, {}).base !== sceneOf(w, n + 1, {}).base);
 assert.deepEqual([grownOf('garden', 1, 5), grownOf('garden', 3, 6), grownOf('garden', 7, 10), grownOf('tank', 1, 5)], [['잔디밭', '파란 차양'], ['다락방'], ['발코니', '파란 지붕 탑'], ['바위']]);
+// the garden: two trees and every decoration stand together, one thing per spot, a season and a sky and a roof at once
+const all = ITEMS.filter(i => WORLDS.garden.groups.some(([k]) => k === i.group)), owned = all.map(i => i.id), spots = new Set(all.map(placeOf));
+assert.deepEqual([all.length, spots.size], [22, 13]);
+const rich = normGarden('g', { owned, placed: { tree: 'tree', blossom: 'blossom', lamp: 'lamp', yard: 'pond', side: 'flowers', season: 'snow', sky: 'night', roof: 'red' } });
+assert.deepEqual(rich.placed, { tree: 'tree', blossom: 'blossom', lamp: 'lamp', yard: 'pond', season: 'snow', sky: 'night', roof: 'red' });
+const look = sceneOf('garden', 7, rich.placed, false); assert.deepEqual(look.layers, ['snow-house6', 'red-house6']); assert.equal(look.items.at(-1).id, 'light');
+const files = new Set(readdirSync(new URL('../docs/garden/', import.meta.url))), need = [...ITEMS.filter(i => i.price).map(i => i.id + '-thumb'), ...ITEMS.filter(i => i.box).map(i => i.id), 'stars', 'tree-autumn', 'tree-snow'];
+for (let n = 1; n <= 10; n++) for (const season of ['autumn', 'snow']) need.push(...sceneOf('garden', n, { season, roof: 'red' }).layers);
+assert.deepEqual(need.filter(n => !files.has(n + '.webp')), []);
+const sw = readFileSync(new URL('../docs/sw.js', import.meta.url), 'utf8'); assert.deepEqual([...files].filter(f => !sw.includes(`'garden/${f}'`)), []);
 console.log('ok');

@@ -2,7 +2,7 @@
 import { $, el, btn } from '../ui.js';
 import { today, ymd } from '../dates.js';
 import { dayRate, weeklyOn } from '../model.js';
-import { WORLDS, ITEMS, sceneOf, itemOf, placeOf, owns, gardenOf, worldOf, bagOf, normGarden, ledgerOf, spent, balance, levelOf, grownOf } from '../rewards.js';
+import { WORLDS, ITEMS, sceneOf, itemOf, placeOf, owns, gardenOf, worldOf, bagOf, normGarden, ledgerOf, spent, balance, levelOf, grownOf, houseOf } from '../rewards.js';
 import { routines, goals, garden } from '../db.js';
 import { state } from '../store.js';
 import { barEl } from './care.js';
@@ -24,12 +24,12 @@ export function saveCoins() {
 
 // Small endless movements (styles.css, g-…): name and seconds.
 const MOVES = {
-  tree: ['sway', 7], blossom: ['sway', 8],
+  tree: ['sway', 7], blossom: ['sway', 8], sun: ['sway', 6], balloon: ['bob', 9], butter: ['swim', 7],
   nemo: ['swim', 9], tang: ['swim', 11], puffer: ['swim', 13], school: ['swim', 8], turtle: ['swim', 15], seahorse: ['bob', 6], octopus: ['breathe', 3.5], seaweed: ['sway', 5], bubbles: ['rise', 5],
 };
-function layer(item, cls) {
+function layer(item, cls, season) {
   const i = el('img', cls);
-  i.src = `garden/${item.id}.webp`; i.alt = ''; i.decoding = 'sync';
+  i.src = `garden/${item.id}${item.id === 'tree' && season ? '-' + season : ''}.webp`; i.alt = ''; i.decoding = 'sync';
   const [left, top, width, height] = item.box;
   Object.assign(i.style, { left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%`, zIndex: item.z });
   if (!cls && MOVES[item.id]) {
@@ -38,18 +38,27 @@ function layer(item, cls) {
   }
   return i;
 }
+const full = (cls, src) => { const i = el('img', cls); i.src = `garden/${src}.webp`; i.alt = ''; i.decoding = 'sync'; return i; };
+// Sunset or night over the whole card; at night stars, and a glow at the windows and the lamp.
+function skyOf(sky, level, lamp) {
+  const out = [el('div', 'sky ' + sky)];
+  if (sky !== 'night') return out;
+  const { win, attic } = houseOf(level), glow = el('div', 'glow');
+  glow.style.background = [[win[0] + win[2] / 2, win[1] + win[3] / 2, 9], ...(attic ? [[...attic, 9]] : []), ...(lamp ? [[42, 49, 15]] : [])].map(([x, y, r]) => `radial-gradient(circle at ${x}% ${y}%, rgba(255, 205, 110, .8), transparent ${r}%)`).join(', ');
+  const lights = el('div', 'scene big lights'); lights.append(full('base', 'stars'), glow);
+  return [...out, lights];
+}
 function sceneCard(w, placed, coins, level, freshId) {
   const t = today(), day = dayRate(routines.all().filter(r => !weeklyOn(r, t)), t);
-  const { base: pic, items } = sceneOf(w, level, placed, day.total && day.met === day.total);
-  const card = el('div', 'garden'), scene = el('div', 'scene'), base = el('img', 'base');
-  base.src = `garden/${pic}.webp`; base.alt = ''; base.decoding = 'sync';
+  const { base: pic, items, layers } = sceneOf(w, level, placed, day.total && day.met === day.total);
+  const card = el('div', 'garden'), scene = el('div', w === 'garden' ? 'scene big' : 'scene'), base = full('base', pic);
   scene.setAttribute('role', 'img');
   scene.setAttribute('aria-label', [WORLDS[w].name, ...(w === 'garden' ? ['강아지'] : []), ...items.map(i => i.name)].join(', '));
-  scene.append(base, ...items.map(i => layer(i, i.id === freshId ? 'drop' : null)));
-  if (w === 'garden') scene.append(dogEl());
+  scene.append(base, ...layers.map(k => full('base', k)), ...items.filter(i => i.box).map(i => layer(i, i.id === freshId ? 'drop' : null, placed.season)));
+  if (w === 'garden') scene.append(dogEl(placed.side));
   const lv = el('div', 'g-chip g-lv'); lv.append(el('b', null, `Lv.${level}`));
   const c = el('div', 'g-chip g-coin'); c.append(el('i', 'coin'), String(coins)); c.setAttribute('aria-label', `코인 ${coins}`); c.setAttribute('role', 'img');
-  card.append(scene, lv, c);
+  card.append(scene, ...(placed.sky ? skyOf(placed.sky, level, placed.lamp) : []), lv, c);
   return card;
 }
 
@@ -145,7 +154,7 @@ function openGarden() {
       else s.append(el('i', 'coin'), String(i.price));
       b.append(img, i.name, s); b.setAttribute('aria-pressed', String(i.id === pick)); b.dataset.k = i.id; goods.append(b);
     });
-    const label = !item ? '넣을 것을 골라 주세요' : on ? words.off : has ? words.put : !state.synced ? '연결되면 살 수 있습니다' : short > 0 ? `${short}코인 더 필요` : `${item.price}코인으로 ${words.buy}`;
+    const mood = item && !item.box, label = !item ? '넣을 것을 골라 주세요' : on ? mood ? '되돌리기' : words.off : has ? mood ? '바꾸기' : words.put : !state.synced ? '연결되면 살 수 있습니다' : short > 0 ? `${short}코인 더 필요` : `${item.price}코인으로 ${mood ? '바꾸기' : words.buy}`;
     const act = btn('g-btn', label, () => {
       const placed = { ...bag.placed }, k = placeOf(item);
       if (on) { delete placed[k]; pick = null; } else placed[k] = pick;
