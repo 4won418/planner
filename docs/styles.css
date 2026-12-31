@@ -206,13 +206,34 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
 .auth { min-height: 100dvh; width: min(420px, 100%); margin: 0 auto; display: flex; flex-direction: column; padding: calc(24px + env(safe-area-inset-top, 0px)) 28px calc(40px + env(safe-area-inset-bottom, 0px)); }
 .auth[hidden], .auth-acts[hidden] { display: none; }
 .auth-hero { flex: 1; display: grid; align-content: center; justify-items: center; gap: 30px; }
-.auth-hero svg { width: 58%; }  .auth-hero h1 { margin: 0; font-size: 2.1rem; font-weight: 500; letter-spacing: -.02em; }  .auth-hero p { margin: -20px 0 0; font-size: 1.08rem; color: #5c5c63; }
+.auth-hero svg { width: 72%; }  .auth-hero h1 { margin: 0; font-size: 2.1rem; font-weight: 500; letter-spacing: -.02em; }  .auth-hero p { margin: -20px 0 0; font-size: 1.08rem; color: #5c5c63; }
 .auth-acts { display: grid; gap: 10px; }
 .auth-btn { border: 0; border-radius: 999px; min-height: 56px; background: #111; color: #fff; font: inherit; font-size: 1.08rem; font-weight: 500; }  .auth-btn.soft { background: var(--fill); color: var(--ink); }  .auth-btn:disabled { opacity: .55; }
 .auth-acts input { min-height: 56px; border: 0; border-radius: 18px; padding: 0 20px; background: var(--fill); color: var(--ink); font: inherit; font-size: 16px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .auth-back { border: 0; background: none; color: var(--muted); font: inherit; min-height: 44px; }
-.auth.typing svg { width: 32%; }  .auth.typing .auth-hero { gap: 16px; padding-bottom: 20px; }  .auth.typing p { margin-top: -8px; }
+.auth.typing svg { width: 40%; }  .auth.typing .auth-hero { gap: 16px; padding-bottom: 20px; }  .auth.typing p { margin-top: -8px; }
+/* The ball climbs the steps once, then cheers on the top one. Without motion it stays on the first step. */
+.auth-hero svg { overflow: visible; }  .hop-pop { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .hop-x { animation: hop-x 3s .5s both; }  .hop-y { animation: hop-y 3s .5s both; }  .hop-sq { animation: hop-sq 3s .5s both; }
+  .hop-joy { animation: hop-joy 1.8s 3.5s infinite; }  .hop-pop { animation: hop-pop 1.8s 3.75s infinite; }  g + g > .hop-pop { animation-delay: 4.33s; }
+  .auth.typing .hop-joy, .auth.typing .hop-pop { animation: none; }
+}
+@keyframes hop-x { 0%, 17% { transform: none; } 42%, 59% { transform: translateX(170px); } 84%, 100% { transform: translateX(340px); } }
+@keyframes hop-y {
+  0%, 16%, 42%, 58%, 84% { animation-timing-function: cubic-bezier(.2, .65, .45, 1); }  8%, 30%, 50%, 72%, 92% { animation-timing-function: cubic-bezier(.55, 0, .8, .35); }
+  0%, 16% { transform: none; } 8% { transform: translateY(-40px); } 30% { transform: translateY(-195px); }
+  42%, 58% { transform: translateY(-136px); } 50% { transform: translateY(-176px); } 72% { transform: translateY(-331px); }
+  84%, 100% { transform: translateY(-272px); } 92% { transform: translateY(-300px); }
+}
+@keyframes hop-sq { 0%, 5%, 13%, 20%, 39%, 46%, 55%, 62%, 81%, 88%, 100% { transform: none; } 16%, 42%, 58%, 84% { transform: scale(1.16, .82); } }
+@keyframes hop-joy {
+  8%, 40% { animation-timing-function: cubic-bezier(.2, .65, .45, 1); }  24%, 56% { animation-timing-function: cubic-bezier(.55, 0, .8, .35); }
+  0%, 82%, 100% { transform: none; }  8%, 40%, 72% { transform: scale(1.18, .8); }
+  24% { transform: translateY(-58px) rotate(-11deg); }  56% { transform: translateY(-58px) rotate(11deg); }
+}
+@keyframes hop-pop { 0% { opacity: 1; transform: scale(.15); animation-timing-function: cubic-bezier(.1, .8, .3, 1); } 20% { opacity: 1; transform: none; } 34%, 100% { opacity: 0; transform: translateY(8px) scale(1.12); } }
 .auth-msg { font-size: .86rem; min-height: 1.3em; text-align: center; }
 .auth-msg.err { color: var(--late); }
 /* ---------- smaller screens ---------- */
