@@ -205,7 +205,7 @@ dialog::backdrop { background: rgba(10, 16, 22, .45); }
 .auth-hero { flex: 1; display: grid; align-content: center; justify-items: center; gap: 30px; }
 .auth-hero svg { width: 72%; }  .auth-hero h1 { margin: 0; font-size: 2.1rem; font-weight: 500; letter-spacing: -.02em; }  .auth-hero p { margin: -20px 0 0; font-size: 1.08rem; color: var(--muted); }
 .auth-acts { display: grid; gap: 10px; }
-.auth-btn { border: 0; border-radius: 999px; min-height: 56px; background: var(--ink); color: var(--bg); font: inherit; font-size: 1.08rem; font-weight: 500; }  .auth-btn.soft { background: var(--fill); color: var(--ink); }  .auth-btn:disabled { opacity: .55; }
+.auth-btn { border: 0; border-radius: 999px; min-height: 56px; background: var(--ink); color: var(--bg); font: inherit; font-size: 1.08rem; font-weight: 500; }  .auth-btn.soft { background: var(--fill); color: var(--ink); }  .auth-btn:disabled { opacity: .55; }  .auth-btn.google { display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid var(--line); background: var(--lift); color: var(--ink); }  .auth-btn.google svg { width: 20px; height: 20px; }
 .auth-acts input { min-height: 56px; border: 0; border-radius: 18px; padding: 0 20px; background: var(--fill); color: var(--ink); font: inherit; font-size: 16px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .auth-back { border: 0; background: none; color: var(--muted); font: inherit; min-height: 44px; }

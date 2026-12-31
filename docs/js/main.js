@@ -121,6 +121,11 @@ async function onAuth(mode) {
   } catch (e) { msg.className = 'auth-msg err'; msg.textContent = '서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.'; }
   finally { $('#authGo').disabled = false; }
 }
+async function onGoogle() { // leaves for Google and comes back to this address signed in
+  $('#startMsg').textContent = '';
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
+  if (error) $('#startMsg').textContent = authErr(error);
+}
 // The login screen also covers the home screen: two hops while the app opens, and the question for the user's name.
 // gate() decides when it may go: there must be a name, and it is asked only after a sync, so an existing one is never overwritten.
 const SPLASH_MS = 1800; // .2s + 1.6s, as in styles.css (.splash)
@@ -171,6 +176,7 @@ function wire() {
   matchMedia('(min-width: 900px)').addEventListener('change', closeMenu);
   $('#sideNewGoal').addEventListener('click', () => openGoal(null));
   $('#authForm').addEventListener('submit', e => { e.preventDefault(); onAuth(authMode); });
+  $('#authGoogle').addEventListener('click', onGoogle);
   $('#authLogin').addEventListener('click', () => authStep('login'));
   $('#authSignup').addEventListener('click', () => authStep('signup'));
   $('#authBack').addEventListener('click', () => authStep(null));
@@ -194,6 +200,11 @@ function wire() {
 function boot() {
   const h = (location.hash || '').slice(1);
   if (VIEWS.includes(h)) view = h;
+  const back = new URLSearchParams(h); // Google sign-in that did not finish comes back as #error=…
+  if (back.has('error')) {
+    $('#startMsg').textContent = back.get('error') === 'access_denied' ? '구글 로그인을 취소했습니다.' : authErr({ message: back.get('error_description') || back.get('error') });
+    history.replaceState(null, '', location.pathname);
+  }
   if (!still.matches) hop();
   wire();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
