@@ -43,17 +43,23 @@ function ask() {
 
 async function loadShop() {
   if (!sb) return [];
-  const { data, error } = await sb.from('supplement_picks').select('supplement,type,product,reason,price,count,url,checked_at');
+  const { data, error } = await sb.from('supplement_picks').select('supplement,type,product,reason,price,count,url,image,checked_at');
   return error ? [] : data;
 }
-function shopLink(p) {
-  const a = el('a', 'sup-shop'); a.href = p.url; a.target = '_blank'; a.rel = 'sponsored noopener';
-  const t = el('span', 'sup-text'); t.append(el('b', null, p.name));
-  [p.why, p.price].filter(Boolean).forEach(x => t.append(el('small', null, x)));
-  if (p.type) a.append(el('span', 'sup-tag', p.type));
-  a.append(t, el('span', 'sup-go', '쿠팡')); return a;
+const NO_PICTURE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 20.5a4.95 4.95 0 0 1-7-7l10-10a4.95 4.95 0 0 1 7 7zM8.5 8.5l7 7"/></svg>';
+const linkTo = (cls, url) => { const a = el('a', cls); a.href = url; a.target = '_blank'; a.rel = 'sponsored noopener'; return a; };
+function shopCard(p) {
+  const a = linkTo('sup-shop', p.url), pic = el('span', 'sup-pic'), none = () => { pic.innerHTML = NO_PICTURE; };
+  if (p.image) { const i = el('img'); i.alt = ''; i.loading = 'lazy'; i.addEventListener('error', none); i.src = p.image; pic.append(i); } else none();
+  a.append(pic, el('span', 'sup-tag', p.type), el('b', null, p.name));
+  if (p.why) a.append(el('small', null, p.why));
+  if (p.price) a.append(el('span', 'sup-price', p.price), el('small', null, p.unit));
+  return a;
 }
-const searchLink = name => shopLink({ name: `${name} 찾아보기`, url: `https://www.coupang.com/np/search?q=${encodeURIComponent(name + ' 영양제')}` });
+function searchLink(name) {
+  const a = linkTo('sup-find', `https://www.coupang.com/np/search?q=${encodeURIComponent(name + ' 영양제')}`);
+  a.append(el('span', null, `${name} 찾아보기`), el('small', null, '쿠팡')); return a;
+}
 
 function show(p) {
   open('추천 영양제', form => {
@@ -75,7 +81,7 @@ function show(p) {
     form.append(el('p', 'quiet', '먹는 개수는 제품 라벨을 따르세요. 치료 목적이라면 의사나 약사와 상담하세요.'));
     loadShop().then(rows => {
       const found = rows.flatMap(r => { const s = shopRow(r); return s && shops.has(r.supplement) ? [[shops.get(r.supplement), s]] : []; });
-      new Set(found.map(f => f[0])).forEach(box => box.replaceChildren(...found.filter(f => f[0] === box).map(f => f[1]).sort((a, b) => a.type < b.type ? -1 : 1).map(shopLink)));
+      new Set(found.map(f => f[0])).forEach(box => box.replaceChildren(...found.filter(f => f[0] === box).map(f => f[1]).sort((a, b) => a.type < b.type ? -1 : 1).map(shopCard)));
       ad.hidden = !found.some(f => f[1].partner);
     }).catch(() => {});
   });

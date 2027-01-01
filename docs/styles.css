@@ -613,10 +613,14 @@ button.chip-check { min-height: 36px; color: var(--ink); }
 .sup-tier.sup-must { background: var(--accent); color: var(--accent-ink); }  .sup-tier.sup-rec { background: var(--bubble); }
 .sup dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 12px; margin: 0; font-size: .9rem; }
 .sup dt { color: var(--muted); }  .sup dd { margin: 0; }
-.sup-shops { display: grid; gap: 10px; }
-.sup-shop { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 9px 12px; border-radius: 12px; background: var(--lift); color: var(--ink); text-decoration: none; }
-.sup-text { flex: 1; min-width: 0; display: grid; gap: 1px; }  .sup-text b { font-weight: 500; font-size: .9rem; }  .sup-text small { color: var(--muted); font-size: .8rem; }
-.sup-tag { flex: none; width: 44px; font-size: .8rem; font-weight: 600; color: var(--accent); }  .sup-go { flex: none; font-size: .8rem; color: var(--muted); }
+.sup-shops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sup-shop, .sup-find { border-radius: 14px; background: var(--lift); color: var(--ink); text-decoration: none; }
+.sup-shop { display: flex; flex-direction: column; gap: 3px; padding: 8px 8px 12px; }  .sup-shop > :not(.sup-pic) { margin-inline: 4px; overflow-wrap: anywhere; }
+.sup-shop b { font-weight: 500; font-size: .88rem; line-height: 1.4; }  .sup-shop small, .sup-find small { color: var(--muted); font-size: .8rem; }
+.sup-pic { display: grid; place-items: center; aspect-ratio: 1; margin-bottom: 6px; border-radius: 10px; background: #fff; overflow: hidden; }  .sup-pic img { width: 100%; height: 100%; object-fit: contain; }
+.sup-pic svg { width: 34px; fill: none; stroke: #b4b4ba; stroke-width: 1.4; stroke-linecap: round; }
+.sup-tag { font-size: .8rem; font-weight: 600; color: var(--accent); }  .sup-price { margin-top: auto; padding-top: 4px; font-weight: 600; }
+.sup-find { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 9px 14px; font-size: .9rem; }
 
 /* ---------- 캘린더: monthly rates ---------- */
 .record { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr); }

@@ -66,14 +66,17 @@ for (const [age] of AGES) for (const [sex] of SEXES) for (const pregnant of [fal
   assert.equal(list[0].name, pregnant && sex === 'f' && age < '50' ? '엽산' : '비타민D');
 }
 const shop = { type: '가성비', product: 'x', reason: '', price: 9000, count: 90, url: 'https://link.coupang.com/a/abc', checked_at: '2027-01-01' };
-assert.deepEqual([shopRow(shop, D('2027-01-05')).price, shopRow(shop, D('2027-01-05')).partner], ['9,000원 · 1개당 100원 · 1월 1일 확인', true]);
+const shown = shopRow({ ...shop, image: 'https://thumbnail6.coupangcdn.com/a.jpg' }, D('2027-01-05'));
+assert.deepEqual([shown.price, shown.unit, shown.partner, shown.image], ['9,000원', '1개당 100원 · 1월 1일 확인', true, 'https://thumbnail6.coupangcdn.com/a.jpg']);
+assert.equal(shopRow({ ...shop, image: 'https://coupangcdn.com.evil.test/a.jpg' }).image, '');
 assert.equal(shopRow(shop, D('2027-03-01')).price, '');
 for (const url of ['javascript:alert(1)', 'https://link.coupang.com.evil.test/a', 'http://link.coupang.com/a/b', 'x']) assert.equal(shopRow({ ...shop, url }), null);
 // what 피클 may send
 assert.deepEqual([...SUPPLEMENTS_OK].sort(), [...NAMES].sort());
 const sent = { supplement: '비타민D', ...shop };
 assert.deepEqual(checkPicks([sent], '2027-01-01').errors, []);
-for (const bad of [{ supplement: '없는약' }, { type: '최고' }, { product: '' }, { price: '9000' }, { price: -1 }, { count: 1.5 }, { url: 'https://coupang.evil.test/' }, { url: 'https://link.coupang.com@evil.test/' }, { checked_at: '2027-02-30' }, { checked_at: '2027-01-03' }])
+assert.equal(checkPicks([{ ...sent, image: 'https://thumbnail6.coupangcdn.com/a.jpg' }], '2027-01-01').rows[0].image, 'https://thumbnail6.coupangcdn.com/a.jpg');
+for (const bad of [{ supplement: '없는약' }, { type: '최고' }, { product: '' }, { price: '9000' }, { price: -1 }, { count: 1.5 }, { url: 'https://coupang.evil.test/' }, { url: 'https://link.coupang.com@evil.test/' }, { image: 'https://evil.test/coupangcdn.com/a.jpg' }, { checked_at: '2027-02-30' }, { checked_at: '2027-01-03' }])
   assert.equal(checkPicks([{ ...sent, ...bad }], '2027-01-01').errors.length, 1, JSON.stringify(bad));
 assert.ok(checkPicks([sent, sent], '2027-01-01').errors.length && checkPicks({}, '2027-01-01').errors.length && checkPicks([null], '2027-01-01').errors.length);
 console.log('ok');
