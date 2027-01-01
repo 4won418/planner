@@ -2,7 +2,7 @@
 import { el, btn, ddayEl, CHECK_SVG } from '../ui.js';
 import { ymd, today, addDays, weekStart, parse, md, newId, okDate, okTime, DOW } from '../dates.js';
 import { SLOTS, normRoutine, normGoal, isMet, isOn, planOn, weeklyOn, weekCount, editRoutine, toggleTaken, withCount, streak, withCurrent } from '../model.js';
-import { SUPPLEMENTS, findSupplement, searchSupplements } from '../supplements.js';
+import { findSupplement, searchSupplements } from '../supplements.js';
 import { routines, goals, bySort } from '../db.js';
 import { open, close, field, input, actions } from '../editors.js';
 import { openPicks } from './picks.js';
@@ -143,13 +143,7 @@ export function openPill(id, preset) {
       list.hidden = !found.length; list.scrollTop = 0;
       if (opening && found.length) name.parentElement.scrollIntoView({ block: 'start' });
     };
-    if (!it) {
-      form.append(btn('btn primary', '추천 영양제', openPicks));
-      const mine = routines.all().filter(r => r.kind === 'pill').map(r => (findSupplement(r.title) || [])[0]);
-      const chips = el('div', 'chips');
-      SUPPLEMENTS.filter(s => !mine.includes(s[0])).forEach(s => chips.append(btn('chip-check', `${s[0]} · ${SLOTS.find(x => x[0] === s[1])[1]}`, () => { touched = false; pick(s); })));
-      if (chips.children.length) { const f = el('div', 'field'); f.append(el('span', 'lbl', '많이 먹는 영양제'), chips); form.append(f); }
-    }
+    if (!it) form.append(btn('btn primary', '추천 영양제', openPicks));
     const two = el('div', 'two');
     two.append(field('한 번에', input('m-dose', 'text', base.unit, { maxlength: 10, placeholder: '예: 1알' }), 'm-dose'), field('먹는 방법', note, 'm-note'));
     const sf = el('div', 'field'); sf.append(el('span', 'lbl', '시간대와 알림'), slotBox);

@@ -58,9 +58,11 @@ assert.equal(findSupplement('비타민 b')[0], '비타민B');
 // recommended supplements: every age and sex has full cards, and each name exists in the medicine list
 for (const [age] of AGES) for (const [sex] of SEXES) for (const pregnant of [false, true]) {
   const list = picksFor({ age, sex, pregnant }), order = list.map(p => ['필수', '추천', '권장'].indexOf(p.tier));
-  assert.ok(list.length >= 5 && new Set(list.map(p => p.name)).size === list.length);
+  assert.ok(list.length >= (list[0].name === '엽산' ? 6 : 10) && new Set(list.map(p => p.name)).size === list.length);
   assert.ok(order[0] === 0 && order.every((n, i) => n >= (order[i - 1] || 0)));
   for (const p of list) { assert.equal(findSupplement(p.name)[0], p.name); assert.ok(p.why && p.good && p.care && !/undefined/.test(p.dose) && findSupplement(p.name)[1]); }
+  if (sex === 'm' || age >= '50') assert.ok(!list.some(p => p.name === '철분'));
+  if (list[0].name === '엽산') assert.ok(!list.some(p => ['루테인', '종합비타민'].includes(p.name)));
   assert.equal(list[0].name, pregnant && sex === 'f' && age < '50' ? '엽산' : '비타민D');
 }
 const shop = { type: '가성비', product: 'x', reason: '', price: 9000, count: 90, url: 'https://link.coupang.com/a/abc', checked_at: '2027-01-01' };

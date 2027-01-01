@@ -21,6 +21,10 @@ const LIST = {
 };
 const PREGNANT = [[['엽산', '임신 최소 1개월 전부터 하루 400µg']], [['철분', '임신 중 권장량이 하루 9mg 늘어남'], D], [['오메가3', '태아 발달 효과는 근거가 제한적'], CA_F]];
 
+// The other common ones follow as 권장. Iron stays out for men and from 50 on, and pregnancy gets only what is safe to add.
+const MULTI = ['종합비타민', '끼니를 거르거나 골고루 먹지 못할 때'], VITC = ['비타민C', '채소와 과일을 적게 먹을 때'], ZINC = ['아연', '고기와 해산물을 적게 먹을 때'], Q10 = ['코엔자임Q10', '항산화나 혈압 관리가 필요할 때'];
+const moreFor = p => p.pregnant ? [BIO] : [MULTI, OMEGA, VITC, p.sex === 'f' ? MG_F : MG_M, p.sex === 'f' ? CA_F : CA_M, BIO, p.age !== '65' && BVIT, ZINC, LUTEIN, p.age >= '50' && Q10].filter(Boolean);
+
 const INFO = {
   비타민D: { good: '칼슘 흡수, 뼈 건강', care: '고칼슘혈증이 있거나 약을 먹는다면 먼저 상담하세요.',
     dose: p => `${p.age === '65' ? 600 : 400}IU, 최대 4,000IU` },
@@ -39,6 +43,10 @@ const INFO = {
     dose: p => `권장 비타민B6 ${p.sex === 'f' ? 1.4 : 1.5}mg, B12 2.4µg(음식 포함)` },
   비타민B12: { good: '엽산 대사', care: '당뇨약이나 위산을 줄이는 약을 오래 먹는다면 먼저 상담하세요.', dose: () => '권장 2.4µg(음식 포함)' },
   비타민C: { good: '항산화, 철 흡수', care: '신장결석이 있었다면 먼저 상담하세요. 많이 먹으면 설사할 수 있어요.', dose: () => '권장 100mg(음식 포함), 최대 2,000mg' },
+  종합비타민: { good: '여러 비타민과 미네랄 보충', care: '다른 영양제와 성분이 겹치면 최대량을 넘을 수 있어요.', dose: () => '제품 라벨에 적힌 양' },
+  아연: { good: '면역 기능, 세포 분열', care: '오래 많이 먹으면 구리가 부족해질 수 있어요.',
+    dose: p => `권장 ${p.sex === 'm' ? (p.age === '65' ? 9 : 10) : p.age === '65' ? 7 : 8}mg(음식 포함), 최대 35mg` },
+  코엔자임Q10: { good: '항산화, 높은 혈압 감소', care: '항응고제나 혈압약을 먹는다면 먼저 상담하세요.', dose: () => '90~100mg' },
   루테인: { good: '황반색소밀도 유지, 눈 건강', care: '흡연자는 먼저 상담하세요. 많이 먹으면 피부가 노랗게 보일 수 있어요.', dose: () => '10~20mg' },
 };
 export const NAMES = Object.keys(INFO);
@@ -47,7 +55,8 @@ export const okProfile = p => !!p && AGES.some(a => a[0] === p.age) && SEXES.som
 export const canBePregnant = p => p.sex === 'f' && (p.age === '19' || p.age === '30');
 export function picksFor(profile) {
   const p = { ...profile, pregnant: !!profile.pregnant && canBePregnant(profile) };
-  return (p.pregnant ? PREGNANT : LIST[p.sex + p.age]).flatMap((list, n) => list.map(([name, why]) =>
+  const tiers = p.pregnant ? PREGNANT : LIST[p.sex + p.age], has = new Set(tiers.flat().map(x => x[0]));
+  return [tiers[0], tiers[1], [...tiers[2], ...moreFor(p).filter(x => !has.has(x[0]))]].flatMap((list, n) => list.map(([name, why]) =>
     ({ name, why, tier: TIERS[n], good: INFO[name].good, care: p.pregnant && name === '철분' ? '먹는 시기와 양은 산부인과에서 확인하세요.' : INFO[name].care, dose: INFO[name].dose(p) })));
 }
 

@@ -1,5 +1,5 @@
 // Checks a list of products before it is saved. All or nothing, so a wrong row is fixed and sent again.
-export const SUPPLEMENTS_OK = ['비타민D', '오메가3', '유산균', '마그네슘', '철분', '엽산', '칼슘', '비타민B', '비타민B12', '비타민C', '루테인'];
+export const SUPPLEMENTS_OK = ['비타민D', '오메가3', '유산균', '마그네슘', '철분', '엽산', '칼슘', '비타민B', '비타민B12', '비타민C', '루테인', '종합비타민', '아연', '코엔자임Q10'];
 const HOSTS = ['link.coupang.com', 'www.coupang.com'];
 const text = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.trim().length <= max;
 const whole = (v, max) => v == null || (Number.isInteger(v) && v > 0 && v <= max);
