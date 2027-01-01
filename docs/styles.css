@@ -606,6 +606,17 @@ button.chip-check { min-height: 36px; color: var(--ink); }
 .pill-opt { display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
 .pill-opt + .pill-opt { border-top: 1px solid var(--line); }
 .pill-opt:is(:hover, :focus-visible) { background: var(--fill2); }
+.sup-who, .sup-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.sup { display: grid; gap: 10px; padding: 16px; border-radius: 16px; background: var(--surface); }
+.sup h3 { margin: 0; font-size: 1.08rem; font-weight: 600; }
+.sup-tier { display: inline-block; margin-left: 8px; padding: 3px 9px; border-radius: 999px; background: var(--fill2); color: var(--ink); font-size: .8rem; vertical-align: 2px; }
+.sup-tier.sup-must { background: var(--accent); color: var(--accent-ink); }  .sup-tier.sup-rec { background: var(--bubble); }
+.sup dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 12px; margin: 0; font-size: .9rem; }
+.sup dt { color: var(--muted); }  .sup dd { margin: 0; }
+.sup-shops { display: grid; gap: 10px; }
+.sup-shop { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 9px 12px; border-radius: 12px; background: var(--lift); color: var(--ink); text-decoration: none; }
+.sup-text { flex: 1; min-width: 0; display: grid; gap: 1px; }  .sup-text b { font-weight: 500; font-size: .9rem; }  .sup-text small { color: var(--muted); font-size: .8rem; }
+.sup-tag { flex: none; width: 44px; font-size: .8rem; font-weight: 600; color: var(--accent); }  .sup-go { flex: none; font-size: .8rem; color: var(--muted); }
 
 /* ---------- 캘린더: monthly rates ---------- */
 .record { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr); }

@@ -5,6 +5,7 @@ import { SLOTS, normRoutine, normGoal, isMet, isOn, planOn, weeklyOn, weekCount,
 import { SUPPLEMENTS, findSupplement, searchSupplements } from '../supplements.js';
 import { routines, goals, bySort } from '../db.js';
 import { open, close, field, input, actions } from '../editors.js';
+import { openPicks } from './picks.js';
 
 function checkBtn(on, label, onClick) {
   const b = btn('check', '', onClick); b.innerHTML = CHECK_SVG;
@@ -112,7 +113,7 @@ function slotTime(slot) {
   return used ? used.slots[slot] : SLOTS.find(s => s[0] === slot)[2];
 }
 
-export function openPill(id) {
+export function openPill(id, preset) {
   const it = id ? routines.get(id) : null;
   const base = it || normRoutine(newId('r'), { kind: 'pill', created: ymd(today()), sort: Date.now() });
   open(it ? '약 · 영양제 편집' : '새 약 · 영양제', form => {
@@ -143,6 +144,7 @@ export function openPill(id) {
       if (opening && found.length) name.parentElement.scrollIntoView({ block: 'start' });
     };
     if (!it) {
+      form.append(btn('btn primary', '추천 영양제', openPicks));
       const mine = routines.all().filter(r => r.kind === 'pill').map(r => (findSupplement(r.title) || [])[0]);
       const chips = el('div', 'chips');
       SUPPLEMENTS.filter(s => !mine.includes(s[0])).forEach(s => chips.append(btn('chip-check', `${s[0]} · ${SLOTS.find(x => x[0] === s[1])[1]}`, () => { touched = false; pick(s); })));
@@ -154,7 +156,7 @@ export function openPill(id) {
     const nf = field('이름', name, 'm-title'); nf.append(list);
     form.append(nf, hint, sf, two, daysField(base.days),
       el('p', 'quiet', '추천 시간대는 일반적인 기준입니다. 병원약을 함께 먹는다면 의사나 약사에게 확인하세요.'));
-    name.addEventListener('input', () => { suggest(); search(); }); suggest();
+    name.addEventListener('input', () => { suggest(); search(); }); if (preset) name.value = preset; suggest();
     actions(form, { onDelete: it ? () => { routines.remove(it.id); close(); } : null });
     form.addEventListener('submit', e => {
       e.preventDefault();

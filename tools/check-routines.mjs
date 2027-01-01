@@ -2,6 +2,8 @@
 import assert from 'node:assert';
 import { normRoutine, withCount, streak, dayRate, monthRate, normGoal, withCurrent, toggleTaken, editRoutine, weekCount, isOn } from '../docs/js/model.js';
 import { SUPPLEMENTS, findSupplement, searchSupplements } from '../docs/js/supplements.js';
+import { AGES, SEXES, NAMES, picksFor, shopRow } from '../docs/js/picks.js';
+import { SUPPLEMENTS_OK, checkPicks } from '../supabase/functions/supplement-picks/check.js';
 const D = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const now = D('2026-12-10'); // Thursday
 const pill = normRoutine('a', { title: '약', created: '2026-12-07', log: { '2026-12-07': 1, '2026-12-08': 1, '2026-12-09': 1 } });
@@ -53,4 +55,23 @@ assert.deepEqual(names('coq'), ['코엔자임Q10']);
 assert.deepEqual(names(' '), []);
 assert.equal(findSupplement('비타민 B12 1000')[0], '비타민B12');
 assert.equal(findSupplement('비타민 b')[0], '비타민B');
+// recommended supplements: every age and sex has full cards, and each name exists in the medicine list
+for (const [age] of AGES) for (const [sex] of SEXES) for (const pregnant of [false, true]) {
+  const list = picksFor({ age, sex, pregnant }), order = list.map(p => ['필수', '추천', '권장'].indexOf(p.tier));
+  assert.ok(list.length >= 5 && new Set(list.map(p => p.name)).size === list.length);
+  assert.ok(order[0] === 0 && order.every((n, i) => n >= (order[i - 1] || 0)));
+  for (const p of list) { assert.equal(findSupplement(p.name)[0], p.name); assert.ok(p.why && p.good && p.care && !/undefined/.test(p.dose) && findSupplement(p.name)[1]); }
+  assert.equal(list[0].name, pregnant && sex === 'f' && age < '50' ? '엽산' : '비타민D');
+}
+const shop = { type: '가성비', product: 'x', reason: '', price: 9000, count: 90, url: 'https://link.coupang.com/a/abc', checked_at: '2027-01-01' };
+assert.deepEqual([shopRow(shop, D('2027-01-05')).price, shopRow(shop, D('2027-01-05')).partner], ['9,000원 · 1개당 100원 · 1월 1일 확인', true]);
+assert.equal(shopRow(shop, D('2027-03-01')).price, '');
+for (const url of ['javascript:alert(1)', 'https://link.coupang.com.evil.test/a', 'http://link.coupang.com/a/b', 'x']) assert.equal(shopRow({ ...shop, url }), null);
+// what 피클 may send
+assert.deepEqual([...SUPPLEMENTS_OK].sort(), [...NAMES].sort());
+const sent = { supplement: '비타민D', ...shop };
+assert.deepEqual(checkPicks([sent], '2027-01-01').errors, []);
+for (const bad of [{ supplement: '없는약' }, { type: '최고' }, { product: '' }, { price: '9000' }, { price: -1 }, { count: 1.5 }, { url: 'https://coupang.evil.test/' }, { url: 'https://link.coupang.com@evil.test/' }, { checked_at: '2027-02-30' }, { checked_at: '2027-01-03' }])
+  assert.equal(checkPicks([{ ...sent, ...bad }], '2027-01-01').errors.length, 1, JSON.stringify(bad));
+assert.ok(checkPicks([sent, sent], '2027-01-01').errors.length && checkPicks({}, '2027-01-01').errors.length && checkPicks([null], '2027-01-01').errors.length);
 console.log('ok');
