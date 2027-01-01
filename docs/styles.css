@@ -602,6 +602,10 @@ body { font-size: 15px; }   ::selection { background: #cddafe; }
 .field .slot-row input[type=time] { width: 150px; }
 .slot-row input:disabled { opacity: .45; }
 button.chip-check { min-height: 36px; color: var(--ink); }
+.pill-list { max-height: 232px; overflow-y: auto; overscroll-behavior: contain; border-radius: 10px; background: var(--surface); }
+.pill-opt { display: block; width: 100%; min-height: 44px; padding: 10px 12px; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.pill-opt + .pill-opt { border-top: 1px solid var(--line); }
+.pill-opt:is(:hover, :focus-visible) { background: var(--fill2); }
 
 /* ---------- 캘린더: monthly rates ---------- */
 .record { display: grid; gap: 16px; align-items: start; grid-template-columns: minmax(0, 1fr); }

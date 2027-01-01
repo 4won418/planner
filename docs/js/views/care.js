@@ -2,7 +2,7 @@
 import { el, btn, ddayEl, CHECK_SVG } from '../ui.js';
 import { ymd, today, addDays, weekStart, parse, md, newId, okDate, okTime, DOW } from '../dates.js';
 import { SLOTS, normRoutine, normGoal, isMet, isOn, planOn, weeklyOn, weekCount, editRoutine, toggleTaken, withCount, streak, withCurrent } from '../model.js';
-import { SUPPLEMENTS, findSupplement } from '../supplements.js';
+import { SUPPLEMENTS, findSupplement, searchSupplements } from '../supplements.js';
 import { routines, goals, bySort } from '../db.js';
 import { open, close, field, input, actions } from '../editors.js';
 
@@ -116,7 +116,7 @@ export function openPill(id) {
   const it = id ? routines.get(id) : null;
   const base = it || normRoutine(newId('r'), { kind: 'pill', created: ymd(today()), sort: Date.now() });
   open(it ? '약 · 영양제 편집' : '새 약 · 영양제', form => {
-    const name = input('m-title', 'text', it ? it.title : '', { maxlength: 60, placeholder: '예: 오메가3' });
+    const name = input('m-title', 'text', it ? it.title : '', { maxlength: 60, placeholder: '예: 오메가3', autocomplete: 'off' });
     const note = input('m-note', 'text', base.note, { maxlength: 100, placeholder: '예: 식후' });
     const slotBox = el('div', 'slot-list'), boxes = {};
     SLOTS.forEach(([k, label]) => {
@@ -132,21 +132,29 @@ export function openPill(id) {
       const s = findSupplement(name.value);
       if (!touched) SLOTS.forEach(([k]) => { boxes[k].c.checked = !!s && s[1] === k; boxes[k].paint(); });
       if (!it && note.value === autoNote) { autoNote = s ? s[2] : ''; note.value = autoNote; }
-      hint.textContent = s ? `추천 시간대: ${SLOTS.find(x => x[0] === s[1])[1]} · ${s[2]}` : '병원약은 약 봉투에 적힌 시간대를 골라 주세요.';
+      hint.textContent = s && s[1] ? `추천 시간대: ${SLOTS.find(x => x[0] === s[1])[1]} · ${s[2]}` : '약은 봉투나 설명서에 적힌 시간대를 골라 주세요.';
     };
-    const hint = el('div', 'hint');
+    const hint = el('div', 'hint'), list = el('div', 'pill-list'); list.hidden = true;
+    const pick = s => { name.value = s[0]; list.hidden = true; suggest(); };
+    const search = () => {
+      const found = searchSupplements(name.value), opening = list.hidden;
+      list.replaceChildren(...found.map(s => btn('pill-opt', s[3].length ? `${s[0]} (${s[3].join(', ')})` : s[0], () => pick(s))));
+      list.hidden = !found.length; list.scrollTop = 0;
+      if (opening && found.length) name.parentElement.scrollIntoView({ block: 'start' });
+    };
     if (!it) {
       const mine = routines.all().filter(r => r.kind === 'pill').map(r => (findSupplement(r.title) || [])[0]);
       const chips = el('div', 'chips');
-      SUPPLEMENTS.filter(s => !mine.includes(s[0])).forEach(s => chips.append(btn('chip-check', `${s[0]} · ${SLOTS.find(x => x[0] === s[1])[1]}`, () => { name.value = s[0]; touched = false; suggest(); })));
+      SUPPLEMENTS.filter(s => !mine.includes(s[0])).forEach(s => chips.append(btn('chip-check', `${s[0]} · ${SLOTS.find(x => x[0] === s[1])[1]}`, () => { touched = false; pick(s); })));
       if (chips.children.length) { const f = el('div', 'field'); f.append(el('span', 'lbl', '많이 먹는 영양제'), chips); form.append(f); }
     }
     const two = el('div', 'two');
     two.append(field('한 번에', input('m-dose', 'text', base.unit, { maxlength: 10, placeholder: '예: 1알' }), 'm-dose'), field('먹는 방법', note, 'm-note'));
     const sf = el('div', 'field'); sf.append(el('span', 'lbl', '시간대와 알림'), slotBox);
-    form.append(field('이름', name, 'm-title'), hint, sf, two, daysField(base.days),
+    const nf = field('이름', name, 'm-title'); nf.append(list);
+    form.append(nf, hint, sf, two, daysField(base.days),
       el('p', 'quiet', '추천 시간대는 일반적인 기준입니다. 병원약을 함께 먹는다면 의사나 약사에게 확인하세요.'));
-    name.addEventListener('input', suggest); suggest();
+    name.addEventListener('input', () => { suggest(); search(); }); suggest();
     actions(form, { onDelete: it ? () => { routines.remove(it.id); close(); } : null });
     form.addEventListener('submit', e => {
       e.preventDefault();
