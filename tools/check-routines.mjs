@@ -67,7 +67,7 @@ for (const [age] of AGES) for (const [sex] of SEXES) for (const pregnant of [fal
 }
 const shop = { type: '가성비', product: 'x', reason: '', price: 9000, count: 90, url: 'https://link.coupang.com/a/abc', checked_at: '2027-01-01' };
 const shown = shopRow({ ...shop, image: 'https://thumbnail6.coupangcdn.com/a.jpg' }, D('2027-01-05'));
-assert.deepEqual([shown.price, shown.unit, shown.partner, shown.image], ['9,000원', '1개당 100원 · 1월 1일 확인', true, 'https://thumbnail6.coupangcdn.com/a.jpg']);
+assert.deepEqual([shown.price, shown.unit, shown.partner, shown.image], ['9,000원', '1개당 100원', true, 'https://thumbnail6.coupangcdn.com/a.jpg']);
 assert.equal(shopRow({ ...shop, image: 'https://coupangcdn.com.evil.test/a.jpg' }).image, '');
 assert.equal(shopRow(shop, D('2027-03-01')).price, '');
 for (const url of ['javascript:alert(1)', 'https://link.coupang.com.evil.test/a', 'http://link.coupang.com/a/b', 'x']) assert.equal(shopRow({ ...shop, url }), null);

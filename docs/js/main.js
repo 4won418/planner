@@ -5,6 +5,7 @@ import { renderCalendar, wireCalendar } from './views/calendar.js';
 import { openAdd, openGoal, openGoals, goalPct } from './views/care.js';
 import { saveCoins, gardenName, userName, setName, worldMenu } from './views/garden.js';
 import { openSettings } from './views/settings.js';
+import { offerInstall } from './views/install.js';
 
 const VIEWS = ['home', 'calendar'];
 let view = 'home';
@@ -175,10 +176,10 @@ function gate() {
   if (!$('#auth').hidden && !opening) openHome();
 }
 function openHome() {
-  if (still.matches) { clearCover(); $('#auth').hidden = true; return; }
+  if (still.matches) { clearCover(); $('#auth').hidden = true; offerInstall(); return; }
   // The picture stays where it is while the home screen shows through.
   opening = $('#auth').animate({ opacity: [1, 0] }, { duration: 300, easing: 'ease-in-out', fill: 'forwards' });
-  opening.onfinish = () => { clearCover(); $('#auth').hidden = true; };
+  opening.onfinish = () => { clearCover(); $('#auth').hidden = true; offerInstall(); };
 }
 function clearCover() { // back to the plain first login screen
   opening?.cancel(); opening = null; renaming = false;
@@ -186,7 +187,7 @@ function clearCover() { // back to the plain first login screen
   $('#authStart').hidden = false; $('#authForm').hidden = true; placeGoogle(null);
   $('#main').inert = false;
 }
-const showAuth = () => { clearCover(); $('#main').hidden = true; $('#auth').hidden = false; };
+const showAuth = () => { clearCover(); $('#main').hidden = true; $('#auth').hidden = false; offerInstall(); };
 const showMain = () => { $('#main').hidden = false; if (!$('#auth').hidden) { cover().add('cover'); $('#main').inert = true; } };
 
 // ---------- boot ----------

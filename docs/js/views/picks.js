@@ -51,9 +51,10 @@ const linkTo = (cls, url) => { const a = el('a', cls); a.href = url; a.target = 
 function shopCard(p) {
   const a = linkTo('sup-shop', p.url), pic = el('span', 'sup-pic'), none = () => { pic.innerHTML = NO_PICTURE; };
   if (p.image) { const i = el('img'); i.alt = ''; i.loading = 'lazy'; i.addEventListener('error', none); i.src = p.image; pic.append(i); } else none();
-  a.append(pic, el('span', 'sup-tag', p.type), el('b', null, p.name));
+  a.append(el('span', 'sup-tag', p.type), pic, el('b', null, p.name));
   if (p.why) a.append(el('small', null, p.why));
-  if (p.price) a.append(el('span', 'sup-price', p.price), el('small', null, p.unit));
+  if (p.price) a.append(el('span', 'sup-price', p.price));
+  if (p.unit) a.append(el('small', null, p.unit));
   return a;
 }
 function searchLink(name) {

@@ -6,14 +6,10 @@ import { close, field, input } from '../editors.js';
 import { userName, setName, showsTank } from './garden.js';
 import { routines, goals, garden } from '../db.js';
 import { normRoutine, normGoal } from '../model.js';
+import { isIOS, standalone, installGuide } from './install.js';
 
-const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-export const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const pushSupported = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const b64ToBytes = s => { const p = '='.repeat((4 - s.length % 4) % 4); const raw = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(raw, c => c.charCodeAt(0)); };
-
-let installPrompt = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
 
 export async function currentSub() {
   if (!pushSupported()) return null;
@@ -125,12 +121,8 @@ function worldPage(box) {
 }
 
 function installPage(box) {
-  const p = el('p'), a = el('div', 'acts');
-  if (standalone()) p.textContent = '설치된 앱으로 실행 중입니다.';
-  else if (installPrompt) { p.textContent = '이 기기에 앱으로 설치하면 아이콘으로 바로 열 수 있습니다.'; a.append(btn('btn', '이 기기에 설치', async () => { installPrompt.prompt(); await installPrompt.userChoice; installPrompt = null; close(); })); }
-  else if (isIOS) p.textContent = 'Safari 아래쪽의 공유 버튼 → ‘홈 화면에 추가’를 누르면 앱 아이콘이 생깁니다.';
-  else p.textContent = 'Chrome·Edge 주소창 오른쪽의 설치 아이콘이나 브라우저 메뉴의 ‘앱 설치 / 홈 화면에 추가’를 누르세요.';
-  box.append(p, a);
+  if (standalone()) { box.append(para('설치된 앱으로 실행 중입니다.')); return; }
+  const guide = el('div', 'ins-box'); box.append(guide); installGuide(guide);
 }
 
 function backupPage(box) {

@@ -66,7 +66,7 @@ export function shopRow(r, now = new Date()) {
   if (url.protocol !== 'https:' || !['link.coupang.com', 'www.coupang.com'].includes(url.host)) return null;
   const [y, m, d] = r.checked_at.split('-').map(Number), fresh = now - new Date(y, m - 1, d) < 31 * 864e5;
   const won = n => `${Math.round(n).toLocaleString('ko-KR')}원`;
-  const unit = [r.count > 1 && `1개당 ${won(r.price / r.count)}`, `${m}월 ${d}일 확인`].filter(Boolean).join(' · ');
+  const unit = r.count > 1 ? `1개당 ${won(r.price / r.count)}` : '';
   const image = /^https:\/\/([a-z0-9-]+\.)+(coupangcdn|coupang)\.com\//.test(r.image || '') ? r.image : '';
   return { type: r.type, name: r.product, why: r.reason, price: r.price && fresh ? won(r.price) : '', unit: r.price && fresh ? unit : '', image, url: url.href, partner: url.host === 'link.coupang.com' };
 }
